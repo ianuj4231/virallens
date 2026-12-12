@@ -8,6 +8,42 @@ answer. Answers use retrieved document excerpts and show document, version,
 page, and quote citations. When evidence is missing or conflicting, the app
 refuses to answer.
 
+## Biggest risks
+
+The current evaluation focuses on one ingestion path: prose chunks of up to
+256 whitespace-delimited words with 40 words of overlap, plus one table row per
+chunk. This gives us a clear, reproducible baseline, but it does not prove that
+the same settings are best for every document.
+
+Real documents vary widely. A short policy, a long contract, a technical
+manual, and a table-heavy report may need different chunk sizes and overlap.
+The production version should evaluate several candidate strategies, for
+example:
+
+```text
+256 words without overlap
+256 words with overlap
+384 words without overlap
+384 words with overlap
+512 words with overlap
+1000 words with overlap
+```
+
+For each strategy, it should measure retrieval recall at the candidate pool
+size, recall and precision at the number of chunks sent to the answer model,
+answer correctness, citation correctness, refusal behavior, token cost, and
+latency. It can then choose the strategy per document type or use a safe default
+when the evaluation set is too small.
+
+The current take-home implementation does not run every strategy because the
+48-hour scope and limited LLM budget favor one transparent baseline. The main
+risk is that a chunking strategy that works well on the sample PDF may lose
+important context or retrieve too much irrelevant text on unseen documents.
+Tables, scanned pages, table continuations, conflicting versions, and OCR
+quality are additional ingestion risks. The system should keep refusing when
+retrieval evidence is incomplete or conflicting rather than hide these errors
+behind a confident answer.
+
 ## Run locally
 
 Requirements: Node.js 20+, npm, and Docker Desktop with its Linux engine
