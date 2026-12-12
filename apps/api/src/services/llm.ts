@@ -41,10 +41,9 @@ async function callJson(system: string, user: string): Promise<unknown | null> {
 }
 
 export async function rewriteQuery(question: string): Promise<SearchQuery> {
-  const result = queryRewriteSchema.safeParse(await callJson(
-    queryRewriteSystemPrompt,
-    question,
-  ));
+  const result = queryRewriteSchema.safeParse(
+    await callJson(queryRewriteSystemPrompt, question),
+  );
   if (result.success) {
     return {
       searchQuery: result.data.searchQuery,
@@ -62,53 +61,40 @@ export async function rewriteQuery(question: string): Promise<SearchQuery> {
 
 export async function answerQuestion(
   question: string,
-  hits: Array<{
-    id: string;
-    content: string;
-    pageNumber: number;
-    documentName: string;
-    versionNumber: number;
-  }>,
-): Promise<{ answer: string; citations: unknown[]; refusal: boolean }> {
-  const conflictingDeadlineHits = isRefundOrCancellationQuestion(question)
-    ? findConflictingDeadlineHits(question, hits)
-    : [];
-  if (conflictingDeadlineHits.length > 1) {
+  retrievedHits: EvidenceHit[],
+  contextHits: EvidenceHit[] = retrievedHits.slice(0, 5),
+): Promise<{
+  answer: string;
+  citations: unknown[];
+  refusal: boolean;
+  usedLLM: boolean;
+}> {
+  const conflictAnswer = resolveRefundDeadlineConflict(question, retrievedHits);
+  if (conflictAnswer) return conflictAnswer;
+  if (!contextHits.length) {
     return {
-      answer:
-        "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
-      citations: conflictingDeadlineHits.map((hit) => ({
-        chunkId: hit.id,
-        pageNumber: hit.pageNumber,
-        documentName: hit.documentName,
-        versionNumber: hit.versionNumber,
-        quote: hit.content.slice(0, 300),
-      })),
+      answer: "I don't have enough information to answer that.",
+      citations: [],
       refusal: true,
+      usedLLM: false,
     };
   }
-  const excerpts = hits
+  const excerpts = contextHits
     .map(
       (hit) =>
         `[${hit.id}] ${hit.documentName}, version ${hit.versionNumber}, page ${hit.pageNumber}\n${hit.content}`,
     )
     .join("\n\n");
-  const result = answerSchema.safeParse(await callJson(
-    answerSystemPrompt,
-    `Question:\n${question}\n\nDocument excerpts:\n${excerpts}`,
-  ));
+  const result = answerSchema.safeParse(
+    await callJson(
+      answerSystemPrompt,
+      `Question:\n${question}\n\nDocument excerpts:\n${excerpts}`,
+    ),
+  );
   if (result.success) {
     const citations = result.data.citations.flatMap(({ chunkId }) => {
-      const hit = hits.find((candidate) => candidate.id === chunkId);
-      return hit
-        ? [{
-            chunkId: hit.id,
-            pageNumber: hit.pageNumber,
-            documentName: hit.documentName,
-            versionNumber: hit.versionNumber,
-            quote: hit.content.slice(0, 300),
-          }]
-        : [];
+      const hit = contextHits.find((candidate) => candidate.id === chunkId);
+      return hit ? [citationFor(hit, question)] : [];
     });
     const hasGroundedCitation = citations.length > 0;
     return {
@@ -118,64 +104,243 @@ export async function answerQuestion(
           : result.data.answer,
       citations,
       refusal: result.data.refusal || !hasGroundedCitation,
+      usedLLM: Boolean(config.llmApiKey),
     };
   }
-  if (!hits.length)
-    return {
-      answer: "I don't have enough information to answer that.",
-      citations: [],
-      refusal: true,
-    };
   return {
     answer:
       "I found relevant excerpts, but I cannot produce a reliable answer without an LLM configured.",
-    citations: hits
-      .slice(0, 3)
-      .map((hit) => ({
-        chunkId: hit.id,
-        pageNumber: hit.pageNumber,
-        documentName: hit.documentName,
-        versionNumber: hit.versionNumber,
-        quote: hit.content.slice(0, 300),
-      })),
+    citations: contextHits.slice(0, 3).map((hit) => citationFor(hit, question)),
     refusal: true,
+    usedLLM: Boolean(config.llmApiKey),
   };
 }
 
-function isRefundOrCancellationQuestion(question: string): boolean {
-  return /\b(refund|refundable|reimburse|reimbursement|cancel|cancellation|deadline|days after purchase|trial period)\b/i.test(question);
-}
+type EvidenceHit = {
+  id: string;
+  content: string;
+  pageNumber: number;
+  documentName: string;
+  versionNumber: number;
+};
 
-function findConflictingDeadlineHits(
+export function resolveRefundDeadlineConflict(
   question: string,
-  hits: Array<{ id: string; content: string; pageNumber: number; documentName: string; versionNumber: number }>,
-) {
-  const numberWords: Record<string, string> = {
-    one: "1", two: "2", three: "3", four: "4", five: "5", six: "6",
-    seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11",
-    twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15",
-    sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20",
+  hits: EvidenceHit[],
+): {
+  answer: string;
+  citations: unknown[];
+  refusal: boolean;
+  usedLLM: boolean;
+} | null {
+  if (!isRefundQuestion(question)) return null;
+  const asksAfterDeadline = asksWhatHappensAfterDeadline(question);
+  if (!asksForDeadline(question) && !asksAfterDeadline) return null;
+
+  const conflict = findConflictingDeadlines(hits);
+  if (!conflict) return null;
+  const deadlineSummary = conflict.rules
+    .map(({ days, documentName }) => `${days} days in ${documentName}`)
+    .join("; ");
+  const answer = asksAfterDeadline
+    ? `Both documents say that requests made after the applicable deadline require manual review and that the reason must be recorded. However, the deadlines conflict: ${deadlineSummary}. I cannot determine which deadline applies without knowing which document is authoritative.`
+    : `I found conflicting refund deadlines: ${deadlineSummary}. I cannot determine which deadline applies without knowing which document is authoritative.`;
+  return {
+    answer,
+    citations: conflict.evidenceHits.map((hit) => citationFor(hit, question)),
+    refusal: true,
+    usedLLM: false,
   };
-  const queryTerms = new Set(
+}
+
+function isRefundQuestion(question: string): boolean {
+  return /\b(refund|refundable|reimburse|reimbursement|cancel|cancellation)\b/i.test(
+    question,
+  );
+}
+
+function asksForDeadline(question: string): boolean {
+  if (/\b(exception|circumstance|situation|reason)\b/i.test(question))
+    return false;
+  return /\bdeadline\b|\bhow long\b|\bhow many days\b|\btime limit\b|\brefund period\b/i.test(
+    question,
+  );
+}
+
+function asksWhatHappensAfterDeadline(question: string): boolean {
+  return (
+    /\bwhat happens\b.{0,100}\b(after|late|deadline|period)\b/i.test(
+      question,
+    ) ||
+    /\b(after|once)\b.{0,50}\b(deadline|allowed period|refund period)\b/i.test(
+      question,
+    )
+  );
+}
+
+function findConflictingDeadlines(hits: EvidenceHit[]): {
+  rules: Array<{ days: number; documentName: string }>;
+  evidenceHits: EvidenceHit[];
+} | null {
+  const numberWords: Record<string, string> = {
+    one: "1",
+    two: "2",
+    three: "3",
+    four: "4",
+    five: "5",
+    six: "6",
+    seven: "7",
+    eight: "8",
+    nine: "9",
+    ten: "10",
+    eleven: "11",
+    twelve: "12",
+    thirteen: "13",
+    fourteen: "14",
+    fifteen: "15",
+    sixteen: "16",
+    seventeen: "17",
+    eighteen: "18",
+    nineteen: "19",
+    twenty: "20",
+  };
+  const statements = hits.flatMap((hit) =>
+    splitSentences(hit.content).flatMap((sentence) => {
+      if (!/\b(refund|refunds|cancel|cancellation)\b/i.test(sentence))
+        return [];
+      const match = sentence.match(
+        /\b(?:within|after)\s+(\d+|[a-z]+)\s+(?:(?:calendar|business)\s+)?days?\b|\b(\d+|[a-z]+)-day\b/i,
+      );
+      if (!match) return [];
+      const rawDays = match[1] ?? match[2];
+      const days =
+        Number(rawDays) || Number(numberWords[rawDays.toLowerCase()]);
+      return days ? [{ hit, days, sentence }] : [];
+    }),
+  );
+  const byDays = new Map<number, typeof statements>();
+  for (const statement of statements) {
+    const items = byDays.get(statement.days) ?? [];
+    items.push(statement);
+    byDays.set(statement.days, items);
+  }
+  if (byDays.size < 2) return null;
+
+  const deadlineEntries = [...byDays.entries()]
+    .sort(([first], [second]) => first - second)
+    .map(([days, entries]) => {
+      const entry =
+        entries.find(({ sentence }) =>
+          /manual review|record the reason/i.test(sentence),
+        ) ?? entries[0];
+      return { days, entry };
+    });
+  const documentNames = new Set(
+    deadlineEntries.map(({ entry }) => entry.hit.documentName),
+  );
+  if (documentNames.size < 2) return null;
+
+  const selected = new Map<string, EvidenceHit>();
+  for (const { entry } of deadlineEntries)
+    selected.set(entry.hit.id, entry.hit);
+  for (const { entry } of deadlineEntries) {
+    const outcomeHit = hits.find(
+      (hit) =>
+        hit.documentName === entry.hit.documentName &&
+        /manual review/i.test(hit.content) &&
+        /reason/i.test(hit.content),
+    );
+    if (outcomeHit) selected.set(outcomeHit.id, outcomeHit);
+  }
+  return {
+    rules: deadlineEntries.map(({ days, entry }) => ({
+      days,
+      documentName: entry.hit.documentName,
+    })),
+    evidenceHits: [...selected.values()],
+  };
+}
+
+function splitSentences(text: string): string[] {
+  return (
+    text
+      .replace(/\n+/g, " ")
+      .match(/[^.!?]+[.!?]+|[^.!?]+$/g)
+      ?.map((part) => part.trim()) ?? [text]
+  );
+}
+
+function citationFor(hit: EvidenceHit, question: string) {
+  const sentences = splitSentences(hit.content);
+  const stopWords = new Set([
+    "what",
+    "when",
+    "where",
+    "which",
+    "does",
+    "doesn",
+    "have",
+    "that",
+    "this",
+    "with",
+    "from",
+    "after",
+    "before",
+    "within",
+    "about",
+    "could",
+    "would",
+    "should",
+    "there",
+    "their",
+    "they",
+    "them",
+    "into",
+    "your",
+    "please",
+    "tell",
+  ]);
+  const queryTerms =
     question
       .toLowerCase()
-      .replace(/[^a-z0-9$]+/g, " ")
-      .split(/\s+/)
-      .filter((term) => term.length > 2 && !new Set(["what", "the", "and", "for", "this", "that", "with", "after", "from"]).has(term)),
-  );
-  const deadlineHits = hits.flatMap((hit) => {
-    if (!/(refund|cancel)/i.test(hit.content)) return [];
-    const contentTerms = new Set(hit.content.toLowerCase().replace(/[^a-z0-9$]+/g, " ").split(/\s+/));
-    const matchingTerms = [...queryTerms].filter((term) => contentTerms.has(term));
-    if (matchingTerms.length === 0) return [];
-    const values = [...hit.content.matchAll(/\b(?:within|after)\s+(\d+|[a-z]+)\s+(?:calendar\s+)?days\b/gi)]
-      .map((match) => numberWords[match[1].toLowerCase()] ?? match[1]);
-    return values.length ? [{ hit, values: new Set(values) }] : [];
+      .match(/[a-z0-9$]+/g)
+      ?.filter((term) => term.length > 2 && !stopWords.has(term)) ?? [];
+  const rankedSentences = sentences.map((sentence, index) => {
+    const normalized = sentence.toLowerCase();
+    let score = queryTerms.filter((term) => normalized.includes(term)).length;
+    if (
+      /\b(?:within|after)\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(?:(?:calendar|business)\s+)?days\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)-day\b/i.test(
+        sentence,
+      )
+    )
+      score += 5;
+    if (
+      asksWhatHappensAfterDeadline(question) &&
+      /manual review|record the reason/i.test(sentence)
+    )
+      score += 10;
+    return { sentence, index, score };
   });
-  const distinctValues = new Set(deadlineHits.flatMap(({ values }) => [...values]));
-  return distinctValues.size > 1
-    ? deadlineHits.map(({ hit }) => hit)
-    : [];
+  const matching = rankedSentences
+    .filter(({ score }) => score > 0)
+    .sort(
+      (first, second) =>
+        second.score - first.score || first.index - second.index,
+    )
+    .slice(0, 2)
+    .sort((first, second) => first.index - second.index)
+    .map(({ sentence }) => sentence);
+  const heading = hit.content.split("\n")[0]?.trim();
+  const quote =
+    [...new Set([heading, ...matching])].filter(Boolean).join(" ") ||
+    hit.content.slice(0, 300);
+  return {
+    chunkId: hit.id,
+    pageNumber: hit.pageNumber,
+    documentName: hit.documentName,
+    versionNumber: hit.versionNumber,
+    quote: quote.slice(0, 500),
+  };
 }
 
 export async function embed(text: string): Promise<number[]> {

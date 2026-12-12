@@ -228,13 +228,13 @@ The user asks a question
               +----------------------+
               | RRF fusion combines   |
               | both ranked lists.     |
-              | Keep the top 20.      |
+              | Keep the top 20 pool. |
               +----------------------+
                        |
                        v
               +----------------------+
-              | Final LLM sees only   |
-              | retrieved excerpts.   |
+              | Pass top 5 from that  |
+              | pool to the final LLM.|
               | JSON is validated.    |
               +----------------------+
                        |

@@ -152,7 +152,10 @@ In TypeScript, `Promise.all` is the equivalent of Python's `asyncio.gather`:
       lexicalSearch(query.keywords)
     ]);
 
-Then fuse both ranked lists with RRF and keep the top 20 chunks.
+Then fuse both ranked lists with RRF and keep a 20-chunk candidate pool. Pass
+the top 5 chunks to the answer model to reduce unrelated context. Check
+conflicts against the candidate pool, but cite only chunks that state the
+conflicting fact or directly answer the question.
 
 Query rewriting improves clarity and query expansion can improve recall, but
 LLM-generated terms are not evidence. Do not let them change the user's intent.

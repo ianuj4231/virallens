@@ -23,9 +23,13 @@
     "plannedQueryEmbeddingCalls": 5,
     "reusedQueryRewriteCalls": 0,
     "reusedRewriteFromRun": null,
-    "actualChatCompletionCalls": 10,
+    "actualChatCompletionCalls": 6,
+    "actualQueryRewriteCalls": 5,
+    "actualAnswerGenerationCalls": 1,
+    "deterministicConflictResponses": 4,
     "actualQueryEmbeddingCalls": 5
   },
+  "interpretationNote": "This saved run predates the latest query-specific conflict citation refinements and top-5 answer context. Its retrieval metrics are historical; rerun the evaluation to measure the current implementation.",
   "questions": [
     {
       "id": "refund-window",

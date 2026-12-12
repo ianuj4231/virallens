@@ -1,9 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pool } from "../apps/api/src/db";
-import { lexicalSearch, rrfFusion, semanticSearch } from "../apps/api/src/services/search";
+import {
+  lexicalSearch,
+  rrfFusion,
+  semanticSearch,
+} from "../apps/api/src/services/search";
 import { answerQuestion, rewriteQuery } from "../apps/api/src/services/llm";
 import { SearchHit } from "../apps/api/src/types";
+import { config } from "../apps/api/src/config";
 
 type GoldQuestion = {
   id: string;
@@ -28,11 +33,19 @@ const answerK = 5;
 function recall(retrieved: SearchHit[], relevantIds: Set<string>): number {
   if (!relevantIds.size) return 0;
   const found = new Set(retrieved.map((hit) => hit.id));
-  return [...relevantIds].filter((id) => found.has(id)).length / relevantIds.size;
+  return (
+    [...relevantIds].filter((id) => found.has(id)).length / relevantIds.size
+  );
 }
 
-function precisionAtK(retrieved: SearchHit[], relevantIds: Set<string>, k: number): number {
-  return retrieved.slice(0, k).filter((hit) => relevantIds.has(hit.id)).length / k;
+function precisionAtK(
+  retrieved: SearchHit[],
+  relevantIds: Set<string>,
+  k: number,
+): number {
+  return (
+    retrieved.slice(0, k).filter((hit) => relevantIds.has(hit.id)).length / k
+  );
 }
 
 function normalize(text: string): string {
@@ -57,8 +70,14 @@ async function main(): Promise<void> {
   let reusedFromRun: string | null = null;
   if (reuseRewrites) {
     const prior = JSON.parse(
-      await fs.readFile(path.join(evalDirectory, "results", "latest.json"), "utf8"),
-    ) as { startedAt: string; questions: Array<{ id: string; rewrittenQuery: SearchQuery }> };
+      await fs.readFile(
+        path.join(evalDirectory, "results", "latest.json"),
+        "utf8",
+      ),
+    ) as {
+      startedAt: string;
+      questions: Array<{ id: string; rewrittenQuery: SearchQuery }>;
+    };
     reusedFromRun = prior.startedAt;
     for (const result of prior.questions)
       cachedRewriteById.set(result.id, result.rewrittenQuery);
@@ -106,11 +125,14 @@ async function main(): Promise<void> {
       precisionDenominator: answerK,
     },
     callBudget: {
-      plannedChatCompletionCalls: gold.questions.length * (reuseRewrites ? 1 : 2),
+      plannedChatCompletionCalls:
+        gold.questions.length * (reuseRewrites ? 1 : 2),
       plannedQueryEmbeddingCalls: gold.questions.length,
       reusedQueryRewriteCalls: cachedRewriteById.size,
       reusedRewriteFromRun: reusedFromRun,
       actualChatCompletionCalls: 0,
+      actualQueryRewriteCalls: 0,
+      actualAnswerGenerationCalls: 0,
       actualQueryEmbeddingCalls: 0,
     },
     questions: [] as Record<string, unknown>[],
@@ -122,30 +144,51 @@ async function main(): Promise<void> {
       chunk.content.toLowerCase().includes(item.evidencePhrase.toLowerCase()),
     );
     if (!relevant.length)
-      throw new Error(`Golden evidence for ${item.id} was not found in the active document chunks.`);
+      throw new Error(
+        `Golden evidence for ${item.id} was not found in the active document chunks.`,
+      );
     const relevantIds = new Set(relevant.map((chunk) => chunk.id));
 
     let rewritten = cachedRewriteById.get(item.id);
     if (!rewritten) {
-      (report.callBudget as { actualChatCompletionCalls: number }).actualChatCompletionCalls += 1;
+      if (config.llmApiKey) {
+        (
+          report.callBudget as { actualChatCompletionCalls: number }
+        ).actualChatCompletionCalls += 1;
+        (
+          report.callBudget as { actualQueryRewriteCalls: number }
+        ).actualQueryRewriteCalls += 1;
+      }
       rewritten = await rewriteQuery(item.question);
     }
-    (report.callBudget as { actualQueryEmbeddingCalls: number }).actualQueryEmbeddingCalls += 1;
+    if (config.embeddingApiKey)
+      (
+        report.callBudget as { actualQueryEmbeddingCalls: number }
+      ).actualQueryEmbeddingCalls += 1;
     const [semantic, lexical] = await Promise.all([
       semanticSearch(document.user_id, rewritten.searchQuery, initialK),
       lexicalSearch(document.user_id, rewritten.keywords, initialK),
     ]);
     const fused = rrfFusion(semantic, lexical, initialK);
     const context = fused.slice(0, answerK);
-    const llmAnswer = await answerQuestion(item.question, context);
-    (report.callBudget as { actualChatCompletionCalls: number }).actualChatCompletionCalls += 1;
+    const llmAnswer = await answerQuestion(item.question, fused, context);
+    if (llmAnswer.usedLLM) {
+      (
+        report.callBudget as { actualChatCompletionCalls: number }
+      ).actualChatCompletionCalls += 1;
+      (
+        report.callBudget as { actualAnswerGenerationCalls: number }
+      ).actualAnswerGenerationCalls += 1;
+    }
     const answerText = normalize(llmAnswer.answer);
     const checklist = item.answerMustMention.map((phrase) => ({
       expectedPhrase: phrase,
       present: answerText.includes(normalize(phrase)),
     }));
     const citedIds = new Set(
-      (llmAnswer.citations as Array<{ chunkId: string }>).map((citation) => citation.chunkId),
+      (llmAnswer.citations as Array<{ chunkId: string }>).map(
+        (citation) => citation.chunkId,
+      ),
     );
     const result = {
       id: item.id,
@@ -179,7 +222,9 @@ async function main(): Promise<void> {
       refusal: llmAnswer.refusal,
       citationCheck: {
         citations: llmAnswer.citations,
-        atLeastOneRelevantCitation: [...citedIds].some((id) => relevantIds.has(id)),
+        atLeastOneRelevantCitation: [...citedIds].some((id) =>
+          relevantIds.has(id),
+        ),
       },
       answerPhraseChecklist: {
         note: "Literal phrase checks are a quick diagnostic, not a semantic correctness judge.",
@@ -190,33 +235,54 @@ async function main(): Promise<void> {
     };
     (report.questions as Record<string, unknown>[]).push(result);
     await save(report);
-    console.log(`${item.id}: recall@80=${result.retrieval.recallAt80.rrf}, recall@5=${result.retrieval.recallAt5}, precision@5=${result.retrieval.precisionAt5}`);
+    console.log(
+      `${item.id}: recall@80=${result.retrieval.recallAt80.rrf}, recall@5=${result.retrieval.recallAt5}, precision@5=${result.retrieval.precisionAt5}`,
+    );
   }
 
   const results = report.questions as Array<{
-    retrieval: { recallAt80: { semantic: number; lexical: number; rrf: number }; recallAt5: number; precisionAt5: number };
+    retrieval: {
+      recallAt80: { semantic: number; lexical: number; rrf: number };
+      recallAt5: number;
+      precisionAt5: number;
+    };
     citationCheck: { atLeastOneRelevantCitation: boolean };
     answerPhraseChecklist: { matched: number; total: number };
   }>;
-  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const mean = (values: number[]) =>
+    values.reduce((sum, value) => sum + value, 0) / values.length;
   report.summary = {
     evaluatedQuestions: results.length,
     recallAt80: {
-      semantic: mean(results.map((result) => result.retrieval.recallAt80.semantic)),
-      lexical: mean(results.map((result) => result.retrieval.recallAt80.lexical)),
+      semantic: mean(
+        results.map((result) => result.retrieval.recallAt80.semantic),
+      ),
+      lexical: mean(
+        results.map((result) => result.retrieval.recallAt80.lexical),
+      ),
       rrf: mean(results.map((result) => result.retrieval.recallAt80.rrf)),
     },
     recallAt5: mean(results.map((result) => result.retrieval.recallAt5)),
     precisionAt5: mean(results.map((result) => result.retrieval.precisionAt5)),
-    questionsWithRelevantCitation: results.filter((result) => result.citationCheck.atLeastOneRelevantCitation).length,
-    answerPhraseChecksMatched: results.reduce((sum, result) => sum + result.answerPhraseChecklist.matched, 0),
-    answerPhraseChecksTotal: results.reduce((sum, result) => sum + result.answerPhraseChecklist.total, 0),
+    questionsWithRelevantCitation: results.filter(
+      (result) => result.citationCheck.atLeastOneRelevantCitation,
+    ).length,
+    answerPhraseChecksMatched: results.reduce(
+      (sum, result) => sum + result.answerPhraseChecklist.matched,
+      0,
+    ),
+    answerPhraseChecksTotal: results.reduce(
+      (sum, result) => sum + result.answerPhraseChecklist.total,
+      0,
+    ),
   };
   report.status = "complete";
   report.completedAt = new Date().toISOString();
   await save(report);
   console.log(JSON.stringify(report.summary, null, 2));
-  console.log(`Detailed results: ${path.join(evalDirectory, "results", "latest.json")}`);
+  console.log(
+    `Detailed results: ${path.join(evalDirectory, "results", "latest.json")}`,
+  );
 }
 
 void main()

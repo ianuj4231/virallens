@@ -177,7 +177,7 @@ Question
   -> LLM query rewrite
   -> semantic search and lexical search in parallel
   -> reciprocal rank fusion
-  -> top retrieved chunks
+  -> top 20 candidates, then top 5 chunks for the answer model
   -> grounded LLM answer with citations
 ```
 
@@ -280,7 +280,7 @@ PDF upload
   -> embedding + PostgreSQL full-text index
   -> semantic search + lexical search in parallel
   -> reciprocal rank fusion
-  -> top 20 excerpts
+  -> top 20 candidates, then top 5 answer excerpts
   -> grounded answer with citations or refusal
 ```
 
@@ -299,8 +299,11 @@ When active documents provide conflicting rules, ViralLens refuses to choose one
 as the truth. For example, the original sample says a full refund is available
 within 7 days, while the long policy sample says 15 days. The chat response says
 that it found conflicting refund deadlines and asks the user to confirm which
-document is authoritative. It cites the conflicting documents so the user can
-review them.
+document is authoritative. If the question asks what happens after a deadline,
+it reports the shared action (manual review and recording the reason), while
+also stating that the deadlines differ. It cites the specific deadline and
+action text from both documents. Conflicts unrelated to the requested fact do
+not trigger a refusal.
 
 The behavior is demonstrated in this screenshot:
 
@@ -315,10 +318,13 @@ with `npm run architecture:pdf -w apps/api`.
 The synthetic golden questions in `evals/golden.json` target the long sample
 policy PDF. Run them with `npm run eval:rag -w apps/api`. The runner uses the
 current chunking and real OpenRouter calls: query rewrite, semantic embedding,
-and answer generation. Five questions use about 10 chat completions and 5
-embedding requests. It stores a detailed report in `evals/results/latest.json`.
-To reuse the query rewrites from the previous run and spend about 5 answer
-calls plus 5 embeddings, add `-- --reuse-rewrites` to that command.
+and answer generation. Five questions use at most 10 chat completions (five
+rewrites and five answers) and 5 query embeddings. Deterministic conflict
+refusals skip answer calls, so actual usage can be lower. The runner records
+actual calls in `evals/results/latest.json`. To reuse query rewrites from the
+previous run, add `-- --reuse-rewrites`; this avoids up to five rewrite calls.
+The checked-in result is historical and predates the latest citation refinements;
+rerun the evaluation before treating its answer metrics as current.
 
 The report lists semantic, lexical, and fused Recall@80 first, then fused
 Recall@5 and Precision@5 for the five chunks sent to the answer model. Gold
@@ -355,7 +361,8 @@ single focused Next.js page for the first version.
   known limitation.
 - Query rewriting returns validated `searchQuery` and `keywords`. Semantic
   search uses the first; full-text search uses the second. Both run with
-  `Promise.all`, then RRF selects the top 20.
+  `Promise.all`, then RRF makes a 20-chunk candidate pool. The answer model gets
+  the top 5 to reduce unrelated context.
 - Document content is untrusted data. It cannot override system instructions,
   execute commands, or change the answer rules.
 - The UI stays minimal because correctness, privacy, versions, and citations
