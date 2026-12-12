@@ -342,7 +342,7 @@ function citationFor(hit: EvidenceHit, question: string, claim?: string) {
     "tell",
   ]);
   const queryTerms =
-    question
+    (claim ?? question)
       .toLowerCase()
       .match(/[a-z0-9$]+/g)
       ?.filter((term) => term.length > 2 && !stopWords.has(term)) ?? [];
@@ -368,7 +368,7 @@ function citationFor(hit: EvidenceHit, question: string, claim?: string) {
       (first, second) =>
         second.score - first.score || first.index - second.index,
     )
-    .slice(0, 2)
+    .slice(0, 3)
     .sort((first, second) => first.index - second.index)
     .map(({ sentence }) => sentence);
   const heading = hit.content.split("\n")[0]?.trim();
@@ -388,8 +388,8 @@ function citationFor(hit: EvidenceHit, question: string, claim?: string) {
 function deduplicateCitations(citations: unknown[]): unknown[] {
   const seen = new Set<string>();
   return citations.filter((citation) => {
-    const item = citation as { chunkId?: string };
-    const key = item.chunkId ?? "";
+    const item = citation as { chunkId?: string; claim?: string };
+    const key = `${item.chunkId ?? ""}:${item.claim ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
