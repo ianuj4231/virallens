@@ -376,6 +376,20 @@ risks are malformed tables, scanned PDFs, weak retrieval, and model confidence
 when evidence is weak. The answer prompt requires refusal, but retrieval and
 extraction still need evaluation with real documents.
 
+Sensitive-data masking is not implemented. If a user uploads personal or
+confidential information, that information can appear in chunks, prompts,
+logs, answers, and citations. A production system should add configurable
+redaction or masking and define what data may be sent to an external model.
+
+Regression gates are also not implemented yet. The evaluation currently gives
+us measurements, but it does not block a weaker release. A production release
+process should compare the new result with the approved baseline. For example,
+if the baseline is 97/100 and a new version scores 90/100, the release should
+fail, show a red regression alert, and keep the previous version active or
+trigger a rollback. The gate should track retrieval recall, precision,
+citation correctness, refusal correctness, and answer correctness rather than
+one score alone.
+
 ## AI setup
 
 Prompts are in `apps/api/src/prompts.ts`. The query rewrite prompt produces a
