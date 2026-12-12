@@ -11,8 +11,14 @@ export const config = {
   llmApiKey: process.env.OPENROUTER_API_KEY ?? process.env.OPENAI_API_KEY,
   llmBaseUrl: process.env.LLM_BASE_URL ?? "https://openrouter.ai/api/v1",
   llmModel: process.env.LLM_MODEL ?? "openai/gpt-4o-mini",
-  embeddingModel: process.env.EMBEDDING_MODEL ?? "text-embedding-3-small",
+  embeddingModel:
+    process.env.EMBEDDING_MODEL ?? "openai/text-embedding-3-small",
   embeddingBaseUrl:
-    process.env.EMBEDDING_BASE_URL ?? "https://api.openai.com/v1",
-  embeddingApiKey: process.env.EMBEDDING_API_KEY ?? process.env.OPENAI_API_KEY,
+    process.env.EMBEDDING_BASE_URL ??
+    process.env.LLM_BASE_URL ??
+    "https://openrouter.ai/api/v1",
+  embeddingApiKey:
+    process.env.EMBEDDING_API_KEY ??
+    process.env.OPENAI_API_KEY ??
+    process.env.OPENROUTER_API_KEY,
 };

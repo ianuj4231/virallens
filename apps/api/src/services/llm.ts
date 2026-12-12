@@ -106,7 +106,11 @@ export async function embed(text: string): Promise<number[]> {
         Authorization: `Bearer ${config.embeddingApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ model: config.embeddingModel, input: text }),
+      body: JSON.stringify({
+        model: config.embeddingModel,
+        input: text,
+        dimensions: 1536,
+      }),
     });
     if (response.ok) {
       const data = (await response.json()) as {

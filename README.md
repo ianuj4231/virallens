@@ -29,8 +29,11 @@ The sample PDF can be inspected without the database:
 npm run inspect:pdf -w apps/api
 ```
 
-Configure `OPENROUTER_API_KEY` for query rewriting and answer generation. Set
-`EMBEDDING_API_KEY` to an OpenAI-compatible embeddings provider. Without an
+Configure `OPENROUTER_API_KEY` for query rewriting, answer generation, and
+embeddings. The default embedding model is
+`openai/text-embedding-3-small` through OpenRouter and returns 1536 dimensions,
+matching the pgvector column. You can override the embedding settings with
+`EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL`, and `EMBEDDING_MODEL`. Without an
 embedding key, the app uses a deterministic local fallback so the pipeline can
 be demonstrated; this fallback is not semantic quality for production.
 
