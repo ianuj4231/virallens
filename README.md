@@ -23,6 +23,21 @@ npm run dev
 
 Open `http://localhost:3000`. The API runs at `http://localhost:4000`.
 
+To inspect the database visually, open `http://localhost:8080` after Docker
+starts. Use these connection values in Adminer:
+
+```text
+System:   PostgreSQL
+Server:   postgres
+Username: virallens
+Password: virallens
+Database: virallens
+```
+
+Open the `chunks` table to see chunk IDs, page numbers, text, embeddings, and
+full-text search data. The `documents` and `document_versions` tables show
+ownership and version state.
+
 The sample PDF can be inspected without the database:
 
 ```bash

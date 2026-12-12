@@ -10,5 +10,12 @@ services:
     volumes:
       - virallens_pgdata:/var/lib/postgresql/data
 
+  adminer:
+    image: adminer:4
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+
 volumes:
   virallens_pgdata:
