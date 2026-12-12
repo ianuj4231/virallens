@@ -71,7 +71,7 @@ export async function answerQuestion(
   }>,
 ): Promise<{ answer: string; citations: unknown[]; refusal: boolean }> {
   const conflictingDeadlineHits = isRefundOrCancellationQuestion(question)
-    ? findConflictingDeadlineHits(hits)
+    ? findConflictingDeadlineHits(question, hits)
     : [];
   if (conflictingDeadlineHits.length > 1) {
     return {
@@ -147,6 +147,7 @@ function isRefundOrCancellationQuestion(question: string): boolean {
 }
 
 function findConflictingDeadlineHits(
+  question: string,
   hits: Array<{ id: string; content: string; pageNumber: number; documentName: string; versionNumber: number }>,
 ) {
   const numberWords: Record<string, string> = {
@@ -155,8 +156,18 @@ function findConflictingDeadlineHits(
     twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15",
     sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20",
   };
+  const queryTerms = new Set(
+    question
+      .toLowerCase()
+      .replace(/[^a-z0-9$]+/g, " ")
+      .split(/\s+/)
+      .filter((term) => term.length > 2 && !new Set(["what", "the", "and", "for", "this", "that", "with", "after", "from"]).has(term)),
+  );
   const deadlineHits = hits.flatMap((hit) => {
     if (!/(refund|cancel)/i.test(hit.content)) return [];
+    const contentTerms = new Set(hit.content.toLowerCase().replace(/[^a-z0-9$]+/g, " ").split(/\s+/));
+    const matchingTerms = [...queryTerms].filter((term) => contentTerms.has(term));
+    if (matchingTerms.length === 0) return [];
     const values = [...hit.content.matchAll(/\b(?:within|after)\s+(\d+|[a-z]+)\s+(?:calendar\s+)?days\b/gi)]
       .map((match) => numberWords[match[1].toLowerCase()] ?? match[1]);
     return values.length ? [{ hit, values: new Set(values) }] : [];
