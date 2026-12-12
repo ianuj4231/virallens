@@ -79,7 +79,6 @@ export default function Home() {
     data.append("file", file);
     try {
       await request("/documents", { method: "POST", body: data });
-      setMessage("Uploaded. Ingestion is running.");
       setFile(null);
       await loadDocuments();
     } catch (error) {
@@ -96,7 +95,6 @@ export default function Home() {
     data.append("file", selected);
     try {
       await request(`/documents/${id}/replace`, { method: "POST", body: data });
-      setMessage("New version uploaded. Ingestion is running.");
       await loadDocuments();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Replacement failed");

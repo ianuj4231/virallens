@@ -1,4 +1,7 @@
-import "dotenv/config";
+import path from "node:path";
+import dotenv from "dotenv";
+
+dotenv.config({ path: path.resolve(__dirname, "../../..", ".env") });
 
 export const config = {
   port: Number(process.env.API_PORT ?? 4000),

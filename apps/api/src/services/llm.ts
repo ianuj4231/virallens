@@ -2,6 +2,18 @@ import crypto from "node:crypto";
 import { config } from "../config";
 import { SearchQuery } from "../types";
 import { answerSystemPrompt, queryRewriteSystemPrompt } from "../prompts";
+import { z } from "zod";
+
+const queryRewriteSchema = z.object({
+  searchQuery: z.string().trim().min(1),
+  keywords: z.array(z.string().trim().min(1)).max(12),
+});
+
+const answerSchema = z.object({
+  answer: z.string().trim().min(1),
+  citations: z.array(z.object({ chunkId: z.string().uuid() })),
+  refusal: z.boolean(),
+});
 
 async function callJson(system: string, user: string): Promise<unknown | null> {
   if (!config.llmApiKey) return null;
@@ -29,16 +41,14 @@ async function callJson(system: string, user: string): Promise<unknown | null> {
 }
 
 export async function rewriteQuery(question: string): Promise<SearchQuery> {
-  const result = (await callJson(
+  const result = queryRewriteSchema.safeParse(await callJson(
     queryRewriteSystemPrompt,
     question,
-  )) as Partial<SearchQuery> | null;
-  if (result?.searchQuery && Array.isArray(result.keywords)) {
+  ));
+  if (result.success) {
     return {
-      searchQuery: result.searchQuery,
-      keywords: result.keywords
-        .filter((x): x is string => typeof x === "string")
-        .slice(0, 12),
+      searchQuery: result.data.searchQuery,
+      keywords: result.data.keywords,
     };
   }
   return {
@@ -66,16 +76,33 @@ export async function answerQuestion(
         `[${hit.id}] ${hit.documentName}, version ${hit.versionNumber}, page ${hit.pageNumber}\n${hit.content}`,
     )
     .join("\n\n");
-  const result = (await callJson(
+  const result = answerSchema.safeParse(await callJson(
     answerSystemPrompt,
     `Question:\n${question}\n\nDocument excerpts:\n${excerpts}`,
-  )) as { answer?: string; citations?: unknown[]; refusal?: boolean } | null;
-  if (result?.answer)
+  ));
+  if (result.success) {
+    const citations = result.data.citations.flatMap(({ chunkId }) => {
+      const hit = hits.find((candidate) => candidate.id === chunkId);
+      return hit
+        ? [{
+            chunkId: hit.id,
+            pageNumber: hit.pageNumber,
+            documentName: hit.documentName,
+            versionNumber: hit.versionNumber,
+            quote: hit.content.slice(0, 300),
+          }]
+        : [];
+    });
+    const hasGroundedCitation = citations.length > 0;
     return {
-      answer: result.answer,
-      citations: result.citations ?? [],
-      refusal: Boolean(result.refusal),
+      answer:
+        !result.data.refusal && !hasGroundedCitation
+          ? "I don't have enough information to answer that."
+          : result.data.answer,
+      citations,
+      refusal: result.data.refusal || !hasGroundedCitation,
     };
+  }
   if (!hits.length)
     return {
       answer: "I don't have enough information to answer that.",
@@ -112,13 +139,15 @@ export async function embed(text: string): Promise<number[]> {
         dimensions: 1536,
       }),
     });
-    if (response.ok) {
-      const data = (await response.json()) as {
-        data?: Array<{ embedding?: number[] }>;
-      };
-      if (data.data?.[0]?.embedding?.length === 1536)
-        return data.data[0].embedding;
-    }
+    if (!response.ok)
+      throw new Error(`Embedding request failed: ${response.status}`);
+    const data = (await response.json()) as {
+      data?: Array<{ embedding?: number[] }>;
+    };
+    const embedding = data.data?.[0]?.embedding;
+    if (!embedding || embedding.length !== 1536)
+      throw new Error("Embedding provider returned an unexpected vector size.");
+    return embedding;
   }
   const vector = Array.from({ length: 1536 }, () => 0);
   for (let i = 0; i < text.length; i += 1)
