@@ -93,16 +93,34 @@ export async function answerQuestion(
         `[${hit.id}] ${hit.documentName}, version ${hit.versionNumber}, page ${hit.pageNumber}\n${hit.content}`,
     )
     .join("\n\n");
-  const result = answerSchema.safeParse(
-    await callJson(
+  if (!config.llmApiKey) {
+    return {
+      answer:
+        "I found relevant excerpts, but I cannot produce a reliable answer without an LLM configured.",
+      citations: contextHits.slice(0, 3).map((hit) => citationFor(hit, question)),
+      refusal: true,
+      usedLLM: false,
+    };
+  }
+  const contextById = new Map(contextHits.map((hit) => [hit.id, hit] as const));
+  const validIds = [...contextById.keys()];
+  const baseUserPrompt = `Question:\n${question}\n\nDocument excerpts:\n${excerpts}`;
+  let retryFeedback = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const raw = await callJson(
       answerSystemPrompt,
-      `Question:\n${question}\n\nDocument excerpts:\n${excerpts}`,
-    ),
-  );
-  if (result.success) {
-    const contextById = new Map(
-      contextHits.map((hit) => [hit.id, hit] as const),
+      `${baseUserPrompt}${retryFeedback}`,
     );
+    const result = answerSchema.safeParse(raw);
+    if (!result.success) {
+      retryFeedback = `\n\nValidation error: invalid response JSON or missing required fields. Retry using exactly the requested JSON shape.`;
+      continue;
+    }
+    const requestedIds = [
+      ...result.data.citations.map(({ chunkId }) => chunkId),
+      ...result.data.claims.flatMap((claim) => claim.sourceIds),
+    ];
+    const invalidIds = requestedIds.filter((id) => !contextById.has(id));
     const claimCitations = result.data.claims.flatMap((claim) =>
       claim.sourceIds.flatMap((chunkId) => {
         const hit = contextById.get(chunkId);
@@ -116,23 +134,26 @@ export async function answerQuestion(
     const citations = deduplicateCitations(
       claimCitations.length ? claimCitations : legacyCitations,
     );
+    const claimsNeedSources = result.data.claims.some(
+      (claim) => claim.sourceIds.length === 0,
+    );
     const hasGroundedCitation = citations.length > 0;
-    return {
-      answer:
-        !result.data.refusal && !hasGroundedCitation
-          ? "I don't have enough information to answer that."
-          : result.data.answer,
-      citations,
-      refusal: result.data.refusal || !hasGroundedCitation,
-      usedLLM: Boolean(config.llmApiKey),
-    };
+    if (!invalidIds.length && !claimsNeedSources && hasGroundedCitation) {
+      return {
+        answer: result.data.answer,
+        citations,
+        refusal: result.data.refusal,
+        usedLLM: Boolean(config.llmApiKey),
+      };
+    }
+    retryFeedback = `\n\nCitation validation error. Invalid citation IDs: ${JSON.stringify(invalidIds)}. Valid citation IDs are: ${JSON.stringify(validIds)}. Every factual claim must cite only valid IDs. Retry with the required JSON shape.`;
   }
   return {
     answer:
-      "I found relevant excerpts, but I cannot produce a reliable answer without an LLM configured.",
+      "I could not produce a reliably sourced answer from the documents.",
     citations: contextHits.slice(0, 3).map((hit) => citationFor(hit, question)),
     refusal: true,
-    usedLLM: Boolean(config.llmApiKey),
+    usedLLM: true,
   };
 }
 
