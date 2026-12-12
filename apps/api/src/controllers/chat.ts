@@ -29,7 +29,7 @@ export async function chat(req: AuthRequest, res: Response): Promise<void> {
 
 async function writeRetrievalLog(payload: Record<string, unknown>): Promise<void> {
   try {
-    const directory = path.resolve(__dirname, "../../../logsqn1");
+    const directory = path.resolve(__dirname, "../../../../logsqn1");
     await fs.mkdir(directory, { recursive: true });
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     await fs.writeFile(
