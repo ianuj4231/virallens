@@ -12,6 +12,14 @@ const queryRewriteSchema = z.object({
 const answerSchema = z.object({
   answer: z.string().trim().min(1),
   citations: z.array(z.object({ chunkId: z.string().uuid() })),
+  claims: z
+    .array(
+      z.object({
+        text: z.string().trim().min(1),
+        sourceIds: z.array(z.string().uuid()).min(1),
+      }),
+    )
+    .default([]),
   refusal: z.boolean(),
 });
 
@@ -92,10 +100,22 @@ export async function answerQuestion(
     ),
   );
   if (result.success) {
-    const citations = result.data.citations.flatMap(({ chunkId }) => {
-      const hit = contextHits.find((candidate) => candidate.id === chunkId);
+    const contextById = new Map(
+      contextHits.map((hit) => [hit.id, hit] as const),
+    );
+    const claimCitations = result.data.claims.flatMap((claim) =>
+      claim.sourceIds.flatMap((chunkId) => {
+        const hit = contextById.get(chunkId);
+        return hit ? [citationFor(hit, question, claim.text)] : [];
+      }),
+    );
+    const legacyCitations = result.data.citations.flatMap(({ chunkId }) => {
+      const hit = contextById.get(chunkId);
       return hit ? [citationFor(hit, question)] : [];
     });
+    const citations = deduplicateCitations(
+      claimCitations.length ? claimCitations : legacyCitations,
+    );
     const hasGroundedCitation = citations.length > 0;
     return {
       answer:
@@ -270,7 +290,7 @@ function splitSentences(text: string): string[] {
   );
 }
 
-function citationFor(hit: EvidenceHit, question: string) {
+function citationFor(hit: EvidenceHit, question: string, claim?: string) {
   const sentences = splitSentences(hit.content);
   const stopWords = new Set([
     "what",
@@ -336,11 +356,23 @@ function citationFor(hit: EvidenceHit, question: string) {
     hit.content.slice(0, 300);
   return {
     chunkId: hit.id,
+    ...(claim ? { claim } : {}),
     pageNumber: hit.pageNumber,
     documentName: hit.documentName,
     versionNumber: hit.versionNumber,
     quote: quote.slice(0, 500),
   };
+}
+
+function deduplicateCitations(citations: unknown[]): unknown[] {
+  const seen = new Set<string>();
+  return citations.filter((citation) => {
+    const item = citation as { chunkId?: string; claim?: string };
+    const key = `${item.chunkId ?? ""}:${item.claim ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export async function embed(text: string): Promise<number[]> {
