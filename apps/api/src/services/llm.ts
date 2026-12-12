@@ -70,6 +70,21 @@ export async function answerQuestion(
     versionNumber: number;
   }>,
 ): Promise<{ answer: string; citations: unknown[]; refusal: boolean }> {
+  const conflictingDeadlineHits = findConflictingDeadlineHits(hits);
+  if (conflictingDeadlineHits.length > 1) {
+    return {
+      answer:
+        "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
+      citations: conflictingDeadlineHits.map((hit) => ({
+        chunkId: hit.id,
+        pageNumber: hit.pageNumber,
+        documentName: hit.documentName,
+        versionNumber: hit.versionNumber,
+        quote: hit.content.slice(0, 300),
+      })),
+      refusal: true,
+    };
+  }
   const excerpts = hits
     .map(
       (hit) =>
@@ -123,6 +138,27 @@ export async function answerQuestion(
       })),
     refusal: true,
   };
+}
+
+function findConflictingDeadlineHits(
+  hits: Array<{ id: string; content: string; pageNumber: number; documentName: string; versionNumber: number }>,
+) {
+  const numberWords: Record<string, string> = {
+    one: "1", two: "2", three: "3", four: "4", five: "5", six: "6",
+    seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11",
+    twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15",
+    sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20",
+  };
+  const deadlineHits = hits.flatMap((hit) => {
+    if (!/(refund|cancel)/i.test(hit.content)) return [];
+    const values = [...hit.content.matchAll(/\b(?:within|after)\s+(\d+|[a-z]+)\s+(?:calendar\s+)?days\b/gi)]
+      .map((match) => numberWords[match[1].toLowerCase()] ?? match[1]);
+    return values.length ? [{ hit, values: new Set(values) }] : [];
+  });
+  const distinctValues = new Set(deadlineHits.flatMap(({ values }) => [...values]));
+  return distinctValues.size > 1
+    ? deadlineHits.map(({ hit }) => hit)
+    : [];
 }
 
 export async function embed(text: string): Promise<number[]> {

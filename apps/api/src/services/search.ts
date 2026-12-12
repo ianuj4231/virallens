@@ -20,8 +20,12 @@ export async function lexicalSearch(
   keywords: string[],
   limit = 20,
 ): Promise<SearchHit[]> {
-  const query =
-    keywords.map((keyword) => `"${keyword.replace(/"/g, '""')}"`).join(" OR ") || "*";
+  const terms = [...new Set(
+    keywords.flatMap((keyword) => keyword.split(/\s+/))
+      .map((term) => term.replace(/[^\p{L}\p{N}$-]/gu, ""))
+      .filter((term) => term.length > 1),
+  )];
+  const query = terms.map((term) => `"${term}"`).join(" OR ") || "*";
   const result = await pool.query(
     `SELECT c.id, c.content, c.page_number AS "pageNumber", d.name AS "documentName", v.version_number AS "versionNumber", c.block_type AS "blockType", c.section_title AS "sectionTitle", ts_rank_cd(c.search_vector, websearch_to_tsquery('english', $1)) AS score FROM chunks c JOIN document_versions v ON v.id = c.version_id JOIN documents d ON d.id = v.document_id WHERE d.user_id = $2 AND d.active_version_id = v.id AND c.search_vector @@ websearch_to_tsquery('english', $1) ORDER BY score DESC LIMIT $3`,
     [query, userId, Math.max(1, Math.min(limit, 100))],
