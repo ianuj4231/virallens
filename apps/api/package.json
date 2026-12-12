@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "sample:pdf": "tsx scripts/create-sample-pdf.ts",
-    "inspect:pdf": "tsx scripts/inspect-pdf.ts"
+    "inspect:pdf": "tsx scripts/inspect-pdf.ts",
+    "reingest:latest": "tsx scripts/reingest-latest.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -17,7 +18,7 @@
     "express-async-errors": "^3.1.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
-    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^5.4.296",
     "pdfkit": "^0.16.0",
     "pg": "^8.13.1",
     "zod": "^3.24.1"
@@ -30,7 +31,6 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.5",
-    "@types/pdf-parse": "^1.1.4",
     "@types/pdfkit": "^0.13.8",
     "@types/pg": "^8.11.10",
     "tsx": "^4.19.2",

@@ -55,8 +55,14 @@ export async function migrate(): Promise<void> {
       content text NOT NULL,
       search_vector tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED,
       embedding vector(1536),
-      chunk_index integer NOT NULL
+      chunk_index integer NOT NULL,
+      table_name text,
+      table_headers jsonb,
+      table_row_index integer
     );
+    ALTER TABLE chunks ADD COLUMN IF NOT EXISTS table_name text;
+    ALTER TABLE chunks ADD COLUMN IF NOT EXISTS table_headers jsonb;
+    ALTER TABLE chunks ADD COLUMN IF NOT EXISTS table_row_index integer;
     CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING GIN(search_vector);
     CREATE INDEX IF NOT EXISTS chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops);
     CREATE INDEX IF NOT EXISTS documents_user_idx ON documents(user_id);

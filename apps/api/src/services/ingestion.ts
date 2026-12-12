@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PDFParse } from "pdf-parse";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { pool } from "../db";
 import { embed, vectorLiteral } from "./llm";
 import { config } from "../config";
@@ -11,38 +11,98 @@ type Chunk = {
   sectionTitle: string | null;
   content: string;
   chunkIndex: number;
+  tableName?: string;
+  tableHeaders?: string[];
+  tableRowIndex?: number;
 };
 
-export function makeChunks(text: string): Chunk[] {
-  const pages = text.split(/\f/);
+type PositionedText = { str: string; x: number; y: number; width: number };
+type TextLine = { y: number; items: PositionedText[] };
+
+function groupLines(items: PositionedText[]): TextLine[] {
+  const lines: TextLine[] = [];
+  for (const item of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
+    let line = lines.find((candidate) => Math.abs(candidate.y - item.y) <= 2.5);
+    if (!line) {
+      line = { y: item.y, items: [] };
+      lines.push(line);
+    }
+    line.items.push(item);
+  }
+  for (const line of lines) line.items.sort((a, b) => a.x - b.x);
+  return lines.sort((a, b) => b.y - a.y);
+}
+
+function sameColumns(first: TextLine, next: TextLine): boolean {
+  return (
+    first.items.length >= 3 &&
+    next.items.length >= 3 &&
+    first.items.length === next.items.length &&
+    first.items.every(
+      (cell, index) => Math.abs(cell.x - next.items[index].x) <= 4,
+    )
+  );
+}
+
+export function chunksFromPage(
+  items: PositionedText[],
+  pageNumber: number,
+): Chunk[] {
+  const lines = groupLines(items.filter((item) => item.str.trim().length > 0));
   const chunks: Chunk[] = [];
   let index = 0;
-  for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-    const page = pages[pageIndex].replace(/\r/g, "").trim();
-    if (!page) continue;
-    const paragraphs = page
-      .split(/\n\s*\n/)
-      .map((item) => item.replace(/\s+/g, " ").trim())
-      .filter(Boolean);
-    for (const paragraph of paragraphs) {
-      const sentences = paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [
-        paragraph,
-      ];
-      for (let cursor = 0; cursor < sentences.length; cursor += 6) {
-        const content = sentences
-          .slice(cursor, cursor + 6)
-          .join(" ")
-          .trim();
-        if (content)
-          chunks.push({
-            pageNumber: pageIndex + 1,
-            blockType: content.includes("|") ? "table" : "paragraph",
-            sectionTitle: null,
-            content,
-            chunkIndex: index++,
-          });
+  for (let cursor = 0; cursor < lines.length;) {
+    let end = cursor;
+    while (
+      end + 1 < lines.length &&
+      lines[end].y - lines[end + 1].y < 45 &&
+      sameColumns(lines[cursor], lines[end + 1])
+    )
+      end += 1;
+
+    if (end - cursor >= 1 && lines[cursor].items.length >= 3) {
+      const tableLines = lines.slice(cursor, end + 1);
+      const headers = tableLines[0].items.map((cell) => cell.str.trim());
+      const preceding = lines
+        .slice(0, cursor)
+        .find(
+          (line) => line.items.length === 1 && line.y - lines[cursor].y < 100,
+        );
+      const tableName =
+        preceding?.items[0].str.trim() ?? `Table on page ${pageNumber}`;
+      for (const [rowIndex, row] of tableLines.slice(1).entries()) {
+        const values = row.items.map((cell) => cell.str.trim());
+        const content = `Table: ${tableName}\n${headers.map((header, column) => `${header}: ${values[column] ?? ""}`).join(" | ")}`;
+        chunks.push({
+          pageNumber,
+          blockType: "table",
+          sectionTitle: tableName,
+          content,
+          chunkIndex: index++,
+          tableName,
+          tableHeaders: headers,
+          tableRowIndex: rowIndex + 1,
+        });
       }
+      cursor = end + 1;
+      continue;
     }
+
+    const line = lines[cursor];
+    const content = line.items
+      .map((item) => item.str.trim())
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (content)
+      chunks.push({
+        pageNumber,
+        blockType: "paragraph",
+        sectionTitle: null,
+        content,
+        chunkIndex: index++,
+      });
+    cursor += 1;
   }
   return chunks;
 }
@@ -53,25 +113,34 @@ export async function ingestVersion(
 ): Promise<void> {
   try {
     const buffer = await fs.readFile(filePath);
-    const parser = new PDFParse({ data: buffer });
-    const parsed = await parser.getText({
-      lineEnforce: true,
-      cellSeparator: " | ",
-      cellThreshold: 7,
-    });
-    const chunks = parsed.pages.flatMap((page) =>
-      makeChunks(page.text).map((chunk) => ({
-        ...chunk,
-        pageNumber: page.num,
-      })),
-    );
-    await parser.destroy();
+    const pdf = await getDocument({
+      data: new Uint8Array(buffer),
+      useSystemFonts: true,
+    }).promise;
+    const chunks: Chunk[] = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const text = await page.getTextContent();
+      const positioned = text.items.flatMap((item) => {
+        if (!("str" in item)) return [];
+        return [
+          {
+            str: item.str,
+            x: item.transform[4],
+            y: item.transform[5],
+            width: item.width,
+          },
+        ];
+      });
+      chunks.push(...chunksFromPage(positioned, pageNumber));
+    }
+    await pdf.destroy();
     if (!chunks.length)
       throw new Error("No readable text found. This PDF may require OCR.");
     for (const chunk of chunks) {
       const embedding = await embed(chunk.content);
       await pool.query(
-        `INSERT INTO chunks (version_id, page_number, block_type, section_title, content, embedding, chunk_index) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        `INSERT INTO chunks (version_id, page_number, block_type, section_title, content, embedding, chunk_index, table_name, table_headers, table_row_index) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [
           versionId,
           chunk.pageNumber,
@@ -80,6 +149,9 @@ export async function ingestVersion(
           chunk.content,
           vectorLiteral(embedding),
           chunk.chunkIndex,
+          chunk.tableName ?? null,
+          chunk.tableHeaders ? JSON.stringify(chunk.tableHeaders) : null,
+          chunk.tableRowIndex ?? null,
         ],
       );
     }

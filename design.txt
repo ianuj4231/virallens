@@ -452,3 +452,21 @@ clean code solid principles lpw level design  reusbale code
 frontend. use the stack mentioned and use spinner wjerever needed. coz user  to see whatever is happening bts... kr shoild see a spinner when slmething is going on bts or  is being uploaded. make sure renders fast and state of the art frontend techniques.   but keep minimal frontend,. just folow tjheir stated tech stack...
 
 then plan mode. and implement then test make pdf and see hoe ingestion happening   add tbsi also to design yxy// 
+
+16. Layout-aware table extraction
+---------------------------------
+
+The parser reads each PDF text item with its x/y position. Items on the same
+visual line are grouped together. Repeated x positions across nearby lines
+identify likely table columns. A run of aligned rows becomes a table block; the
+first line supplies column headers and following lines become individual row
+chunks. Each row keeps the table name, headers, page number, and row index.
+Its searchable text repeats each column name beside its value, for example:
+
+    Table: Pricing Policy - continued
+    Plan: Pro | Price: $30 | User limit: 20 users | Support: Priority email
+
+This is layout-based text extraction, not a full visual border detector. It
+works for the aligned bordered sample, and can work for borderless tables with
+aligned columns. Irregular layouts and scanned image tables still need a
+specialized table/OCR service and should be treated as uncertain.
