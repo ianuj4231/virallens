@@ -1,0 +1,42 @@
+{
+  "dataset": "synthetic-long-recursive-policy",
+  "version": 1,
+  "documentName": "virallens-long-recursive-policy.pdf",
+  "questions": [
+    {
+      "id": "refund-window",
+      "question": "How long after purchase can a customer request a full refund?",
+      "evidencePhrase": "fifteen calendar days after the purchase date",
+      "expectedAnswer": "A customer may request a full refund within fifteen calendar days after purchase.",
+      "answerMustMention": ["fifteen calendar days", "full refund"]
+    },
+    {
+      "id": "late-refund-review",
+      "question": "What happens if a refund request arrives after the allowed period?",
+      "evidencePhrase": "after the allowed period",
+      "expectedAnswer": "The case goes to manual review, and the reason must be recorded.",
+      "answerMustMention": ["manual review", "reason"]
+    },
+    {
+      "id": "exception-reasons",
+      "question": "What situations can justify an exception to the refund deadline?",
+      "evidencePhrase": "service outage, billing error, or documented accessibility problem",
+      "expectedAnswer": "A service outage, billing error, or documented accessibility problem may justify an exception.",
+      "answerMustMention": ["service outage", "billing error", "accessibility"]
+    },
+    {
+      "id": "cancellation-is-not-refund",
+      "question": "Does cancelling an account automatically refund an earlier payment?",
+      "evidencePhrase": "does not automatically create a refund for an earlier payment",
+      "expectedAnswer": "No. Account cancellation does not automatically refund an earlier payment.",
+      "answerMustMention": ["not automatically", "refund"]
+    },
+    {
+      "id": "pro-plan-table-row",
+      "question": "What are the Pro plan price and user limit?",
+      "evidencePhrase": "Plan: Pro | Price: $30 | User limit: 20 users",
+      "expectedAnswer": "The Pro plan costs $30 and allows 20 users.",
+      "answerMustMention": ["$30", "20 users"]
+    }
+  ]
+}

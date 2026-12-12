@@ -76,6 +76,25 @@ The frontend is intentionally small. It has sign up/sign in, upload, visible
 processing state, replacement, deletion, question answering, and source
 display. Upload, ingestion, search, and deletion show progress to the user.
 
+## Retrieval evaluation
+
+The synthetic golden questions in `evals/golden.json` target the long sample
+policy PDF. Run them with `npm run eval:rag -w apps/api`. The runner uses the
+current chunking and real OpenRouter calls: query rewrite, semantic embedding,
+and answer generation. Five questions use about 10 chat completions and 5
+embedding requests. It stores a detailed report in `evals/results/latest.json`.
+To reuse the query rewrites from the previous run and spend about 5 answer
+calls plus 5 embeddings, add `-- --reuse-rewrites` to that command.
+
+The report lists semantic, lexical, and fused Recall@80 first, then fused
+Recall@5 and Precision@5 for the five chunks sent to the answer model. Gold
+relevant chunks are identified by exact evidence phrases in the target document.
+It also records answer citations and a literal phrase checklist; that checklist
+is a quick diagnostic, not a semantic judge. The evaluation does not compare
+chunking settings or call an LLM judge. The current test account has only 16
+searchable chunks, so Recall@80 reaches the corpus ceiling and is a sanity check;
+use a larger document set before drawing conclusions about large-corpus recall.
+
 ## Code structure
 
 The API follows a simple layered structure:

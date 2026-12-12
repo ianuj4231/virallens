@@ -7,6 +7,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "sample:pdf": "tsx scripts/create-sample-pdf.ts",
     "sample:long-pdf": "tsx scripts/create-long-sample-pdf.ts",
+    "eval:rag": "tsx ../../evals/run.ts",
     "inspect:pdf": "tsx scripts/inspect-pdf.ts",
     "reingest:latest": "tsx scripts/reingest-latest.ts"
   },
