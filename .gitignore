@@ -9,6 +9,7 @@ node_modules/
 dist/
 build/
 coverage/
+*.tsbuildinfo
 
 # Local uploads and temporary files
 uploads/
