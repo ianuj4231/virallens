@@ -62,6 +62,45 @@ The complete ingestion and question-answering flow is documented here:
 
 [Watch the ViralLens demo on Loom](https://www.loom.com/share/36bc8a1f5ccc49069edddf60e0ff924c)
 
+## Decisions I would defend
+
+### Multi-step retrieval evaluation
+
+I chose a multi-step evaluation instead of one single end-to-end score. A
+single score can show that the final answer became worse, but it does not show
+where the quality was lost. The staged report checks the pipeline in order:
+
+```text
+semantic search + lexical search
+        ↓
+recall at the larger candidate pool
+        ↓
+RRF fused candidates
+        ↓
+recall and precision at the smaller answer context
+        ↓
+answer correctness and citation correctness
+```
+
+This makes debugging practical. If recall is low, the evidence was not
+retrieved. If recall is good but precision is low, retrieval returned too much
+unrelated context or the answer context size is poorly chosen. If both are
+good but the answer is wrong, the problem is in answer generation or conflict
+handling.
+
+### Recall before precision
+
+I optimize for recall first because missing the only relevant chunk makes a
+correct answer impossible. The system first keeps a larger candidate pool so
+that relevant evidence has a chance to be found. It then measures precision at
+the smaller number of chunks sent to the answer model.
+
+Optimizing precision first can make the result look clean by choosing a very
+small `k`, but it may silently remove the evidence needed to answer the
+question. The trade-off is that a larger candidate pool can contain noise, so
+the later precision and citation checks are still necessary before the LLM
+sees the final context.
+
 ## Run locally
 
 Requirements: Node.js 20+, npm, and Docker Desktop with its Linux engine
