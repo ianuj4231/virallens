@@ -4,7 +4,7 @@
   "datasetVersion": 1,
   "document": "virallens-long-recursive-policy.pdf",
   "documentVersion": 1,
-  "startedAt": "2026-12-12T13:39:17.085Z",
+  "startedAt": "2026-12-12T14:01:17.605Z",
   "settings": {
     "chunking": "existing production chunking; no chunking parameters changed",
     "semanticCandidateK": 80,
@@ -19,11 +19,11 @@
     "precisionDenominator": 5
   },
   "callBudget": {
-    "plannedChatCompletionCalls": 5,
+    "plannedChatCompletionCalls": 10,
     "plannedQueryEmbeddingCalls": 5,
-    "reusedQueryRewriteCalls": 5,
-    "reusedRewriteFromRun": "2026-12-12T13:37:50.977Z",
-    "actualChatCompletionCalls": 5,
+    "reusedQueryRewriteCalls": 0,
+    "reusedRewriteFromRun": null,
+    "actualChatCompletionCalls": 10,
     "actualQueryEmbeddingCalls": 5
   },
   "questions": [
@@ -36,18 +36,18 @@
         "d9f18812-b408-4fe8-a70f-422c7a40f8e0"
       ],
       "rewrittenQuery": {
-        "searchQuery": "customer request full refund policy duration",
+        "searchQuery": "customer request full refund after purchase",
         "keywords": [
           "customer",
           "full refund",
           "purchase",
-          "duration",
-          "policy"
+          "request",
+          "time limit"
         ]
       },
       "retrieval": {
         "semanticCandidates": 16,
-        "lexicalCandidates": 14,
+        "lexicalCandidates": 12,
         "fusedCandidates": 16,
         "recallAt80": {
           "semantic": 1,
@@ -76,19 +76,19 @@
           },
           {
             "rank": 3,
-            "chunkId": "1bf0da7c-ddfb-40d1-ab1a-d6da8b1c683e",
-            "pageNumber": 1,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "relevant": false,
-            "content": "Return policy\nuse the active version and ask for manual review rather than guessing. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
-          },
-          {
-            "rank": 4,
             "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
             "pageNumber": 3,
             "documentName": "virallens-long-recursive-policy.pdf",
             "relevant": false,
             "content": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date and whether the payment has already settled. If the payment has not settled, the agent may stop the charge and close the request. If the payment has settled, the fifteen-day refund rule applies. Evidence can include the customer message, the payment receipt, the cancellation timestamp, and an internal incident number. The agent should write a short explanation in the case record and should not remove the original message. When an exception is approved, the approval reason must identify the relevant incident or billing error. When an exception is rejected, the response should explain the normal deadline and provide the escalation route. This process keeps the decision understandable to another person who reviews the case later. It also prevents a short note such as refund approved from being separated from the facts that justified the decision. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification."
+          },
+          {
+            "rank": 4,
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "relevant": false,
+            "content": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
           },
           {
             "rank": 5,
@@ -100,8 +100,8 @@
           }
         ]
       },
-      "generatedAnswer": "A customer may request a full refund within fifteen calendar days after the purchase date.",
-      "refusal": false,
+      "generatedAnswer": "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
+      "refusal": true,
       "citationCheck": {
         "citations": [
           {
@@ -110,6 +110,20 @@
             "documentName": "virallens-long-recursive-policy.pdf",
             "versionNumber": 1,
             "quote": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm "
+          },
+          {
+            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
+          },
+          {
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
           }
         ],
         "atLeastOneRelevantCitation": true
@@ -119,14 +133,14 @@
         "items": [
           {
             "expectedPhrase": "fifteen calendar days",
-            "present": true
+            "present": false
           },
           {
             "expectedPhrase": "full refund",
-            "present": true
+            "present": false
           }
         ],
-        "matched": 2,
+        "matched": 0,
         "total": 2
       }
     },
@@ -149,7 +163,7 @@
       },
       "retrieval": {
         "semanticCandidates": 16,
-        "lexicalCandidates": 14,
+        "lexicalCandidates": 15,
         "fusedCandidates": 16,
         "recallAt80": {
           "semantic": 1,
@@ -170,27 +184,27 @@
           },
           {
             "rank": 2,
-            "chunkId": "1bf0da7c-ddfb-40d1-ab1a-d6da8b1c683e",
-            "pageNumber": 1,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "relevant": false,
-            "content": "Return policy\nuse the active version and ask for manual review rather than guessing. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
-          },
-          {
-            "rank": 3,
-            "chunkId": "9cfd589b-3fd6-47d6-8205-5eec42767972",
+            "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
             "pageNumber": 3,
             "documentName": "virallens-long-recursive-policy.pdf",
             "relevant": false,
-            "content": "Cancellation procedure\nevidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
+            "content": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date and whether the payment has already settled. If the payment has not settled, the agent may stop the charge and close the request. If the payment has settled, the fifteen-day refund rule applies. Evidence can include the customer message, the payment receipt, the cancellation timestamp, and an internal incident number. The agent should write a short explanation in the case record and should not remove the original message. When an exception is approved, the approval reason must identify the relevant incident or billing error. When an exception is rejected, the response should explain the normal deadline and provide the escalation route. This process keeps the decision understandable to another person who reviews the case later. It also prevents a short note such as refund approved from being separated from the facts that justified the decision. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification."
           },
           {
-            "rank": 4,
+            "rank": 3,
             "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
             "pageNumber": 3,
             "documentName": "sample-policy.pdf",
             "relevant": false,
             "content": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
+          },
+          {
+            "rank": 4,
+            "chunkId": "1bf0da7c-ddfb-40d1-ab1a-d6da8b1c683e",
+            "pageNumber": 1,
+            "documentName": "virallens-long-recursive-policy.pdf",
+            "relevant": false,
+            "content": "Return policy\nuse the active version and ask for manual review rather than guessing. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
           },
           {
             "rank": 5,
@@ -202,8 +216,8 @@
           }
         ]
       },
-      "generatedAnswer": "If a refund request arrives after the allowed fifteen-day period, the support team must record the reason and send the case for manual review. A manager may approve an exception if there were circumstances such as a service outage, billing error, or documented accessibility problem that prevented the customer from cancelling on time. Customers should receive a written decision within three business days regarding the approval or rejection of the refund request.",
-      "refusal": false,
+      "generatedAnswer": "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
+      "refusal": true,
       "citationCheck": {
         "citations": [
           {
@@ -212,6 +226,20 @@
             "documentName": "virallens-long-recursive-policy.pdf",
             "versionNumber": 1,
             "quote": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm "
+          },
+          {
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
+          },
+          {
+            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
           }
         ],
         "atLeastOneRelevantCitation": true
@@ -221,14 +249,14 @@
         "items": [
           {
             "expectedPhrase": "manual review",
-            "present": true
+            "present": false
           },
           {
             "expectedPhrase": "reason",
-            "present": true
+            "present": false
           }
         ],
-        "matched": 2,
+        "matched": 0,
         "total": 2
       }
     },
@@ -245,113 +273,8 @@
         "keywords": [
           "exception",
           "refund deadline",
-          "situations",
-          "justify"
-        ]
-      },
-      "retrieval": {
-        "semanticCandidates": 16,
-        "lexicalCandidates": 2,
-        "fusedCandidates": 16,
-        "recallAt80": {
-          "semantic": 1,
-          "lexical": 1,
-          "rrf": 1,
-          "relevantChunkCount": 1
-        },
-        "recallAt5": 1,
-        "precisionAt5": 0.2,
-        "llmContext": [
-          {
-            "rank": 1,
-            "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
-            "pageNumber": 3,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "relevant": false,
-            "content": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date and whether the payment has already settled. If the payment has not settled, the agent may stop the charge and close the request. If the payment has settled, the fifteen-day refund rule applies. Evidence can include the customer message, the payment receipt, the cancellation timestamp, and an internal incident number. The agent should write a short explanation in the case record and should not remove the original message. When an exception is approved, the approval reason must identify the relevant incident or billing error. When an exception is rejected, the response should explain the normal deadline and provide the escalation route. This process keeps the decision understandable to another person who reviews the case later. It also prevents a short note such as refund approved from being separated from the facts that justified the decision. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification."
-          },
-          {
-            "rank": 2,
-            "chunkId": "d9f18812-b408-4fe8-a70f-422c7a40f8e0",
-            "pageNumber": 1,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "relevant": true,
-            "content": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm the purchase date before approving the request, because the fifteen-day period begins when payment is completed rather than when the customer first contacts support. If the request arrives after the allowed period, the support team must record the reason and send the case for manual review. A manager may approve an exception when a service outage, billing error, or documented accessibility problem prevented the customer from cancelling on time. The approval must be saved with the case so that a later reviewer can understand why the normal rule was not applied. Customers should receive a written decision within three business days. If the refund is approved, the payment provider may require additional time to return the money to the original payment method. The customer should not be promised an exact banking date unless the payment provider has confirmed it. These rules apply to standard subscriptions, annual plans, and promotional purchases unless a separate signed agreement contains a different refund condition. When two documents appear to disagree, staff must use the active version and ask for manual review rather than guessing. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made."
-          },
-          {
-            "rank": 3,
-            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
-            "pageNumber": 3,
-            "documentName": "sample-policy.pdf",
-            "relevant": false,
-            "content": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
-          },
-          {
-            "rank": 4,
-            "chunkId": "9cfd589b-3fd6-47d6-8205-5eec42767972",
-            "pageNumber": 3,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "relevant": false,
-            "content": "Cancellation procedure\nevidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
-          },
-          {
-            "rank": 5,
-            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
-            "pageNumber": 3,
-            "documentName": "sample-policy.pdf",
-            "relevant": false,
-            "content": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
-          }
-        ]
-      },
-      "generatedAnswer": "An exception to the refund deadline may be approved in cases of a service outage, billing error, or documented accessibility problem that prevented the customer from cancelling on time.",
-      "refusal": false,
-      "citationCheck": {
-        "citations": [
-          {
-            "chunkId": "d9f18812-b408-4fe8-a70f-422c7a40f8e0",
-            "pageNumber": 1,
-            "documentName": "virallens-long-recursive-policy.pdf",
-            "versionNumber": 1,
-            "quote": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm "
-          }
-        ],
-        "atLeastOneRelevantCitation": true
-      },
-      "answerPhraseChecklist": {
-        "note": "Literal phrase checks are a quick diagnostic, not a semantic correctness judge.",
-        "items": [
-          {
-            "expectedPhrase": "service outage",
-            "present": true
-          },
-          {
-            "expectedPhrase": "billing error",
-            "present": true
-          },
-          {
-            "expectedPhrase": "accessibility",
-            "present": true
-          }
-        ],
-        "matched": 3,
-        "total": 3
-      }
-    },
-    {
-      "id": "cancellation-is-not-refund",
-      "question": "Does cancelling an account automatically refund an earlier payment?",
-      "expectedAnswer": "No. Account cancellation does not automatically refund an earlier payment.",
-      "expectedEvidence": "does not automatically create a refund for an earlier payment",
-      "relevantChunkIds": [
-        "a01998b9-8b2d-401d-8357-39a73d927693"
-      ],
-      "rewrittenQuery": {
-        "searchQuery": "Does cancelling an account automatically refund an earlier payment?",
-        "keywords": [
-          "cancelling account",
-          "refund",
-          "earlier payment"
+          "justification",
+          "situations"
         ]
       },
       "retrieval": {
@@ -372,6 +295,125 @@
             "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
             "pageNumber": 3,
             "documentName": "virallens-long-recursive-policy.pdf",
+            "relevant": false,
+            "content": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date and whether the payment has already settled. If the payment has not settled, the agent may stop the charge and close the request. If the payment has settled, the fifteen-day refund rule applies. Evidence can include the customer message, the payment receipt, the cancellation timestamp, and an internal incident number. The agent should write a short explanation in the case record and should not remove the original message. When an exception is approved, the approval reason must identify the relevant incident or billing error. When an exception is rejected, the response should explain the normal deadline and provide the escalation route. This process keeps the decision understandable to another person who reviews the case later. It also prevents a short note such as refund approved from being separated from the facts that justified the decision. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification."
+          },
+          {
+            "rank": 2,
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "relevant": false,
+            "content": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
+          },
+          {
+            "rank": 3,
+            "chunkId": "d9f18812-b408-4fe8-a70f-422c7a40f8e0",
+            "pageNumber": 1,
+            "documentName": "virallens-long-recursive-policy.pdf",
+            "relevant": true,
+            "content": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm the purchase date before approving the request, because the fifteen-day period begins when payment is completed rather than when the customer first contacts support. If the request arrives after the allowed period, the support team must record the reason and send the case for manual review. A manager may approve an exception when a service outage, billing error, or documented accessibility problem prevented the customer from cancelling on time. The approval must be saved with the case so that a later reviewer can understand why the normal rule was not applied. Customers should receive a written decision within three business days. If the refund is approved, the payment provider may require additional time to return the money to the original payment method. The customer should not be promised an exact banking date unless the payment provider has confirmed it. These rules apply to standard subscriptions, annual plans, and promotional purchases unless a separate signed agreement contains a different refund condition. When two documents appear to disagree, staff must use the active version and ask for manual review rather than guessing. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made."
+          },
+          {
+            "rank": 4,
+            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "relevant": false,
+            "content": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
+          },
+          {
+            "rank": 5,
+            "chunkId": "9cfd589b-3fd6-47d6-8205-5eec42767972",
+            "pageNumber": 3,
+            "documentName": "virallens-long-recursive-policy.pdf",
+            "relevant": false,
+            "content": "Cancellation procedure\nevidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification. If a policy is replaced while a case is open, the reviewer should use the active policy for new decisions but preserve the earlier policy reference in the case history. This prevents an updated rule from silently changing an old decision. The support team should escalate uncertainty instead of filling gaps with assumptions."
+          }
+        ]
+      },
+      "generatedAnswer": "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
+      "refusal": true,
+      "citationCheck": {
+        "citations": [
+          {
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
+          },
+          {
+            "chunkId": "d9f18812-b408-4fe8-a70f-422c7a40f8e0",
+            "pageNumber": 1,
+            "documentName": "virallens-long-recursive-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm "
+          },
+          {
+            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
+          }
+        ],
+        "atLeastOneRelevantCitation": true
+      },
+      "answerPhraseChecklist": {
+        "note": "Literal phrase checks are a quick diagnostic, not a semantic correctness judge.",
+        "items": [
+          {
+            "expectedPhrase": "service outage",
+            "present": false
+          },
+          {
+            "expectedPhrase": "billing error",
+            "present": false
+          },
+          {
+            "expectedPhrase": "accessibility",
+            "present": false
+          }
+        ],
+        "matched": 0,
+        "total": 3
+      }
+    },
+    {
+      "id": "cancellation-is-not-refund",
+      "question": "Does cancelling an account automatically refund an earlier payment?",
+      "expectedAnswer": "No. Account cancellation does not automatically refund an earlier payment.",
+      "expectedEvidence": "does not automatically create a refund for an earlier payment",
+      "relevantChunkIds": [
+        "a01998b9-8b2d-401d-8357-39a73d927693"
+      ],
+      "rewrittenQuery": {
+        "searchQuery": "Does cancelling an account automatically refund an earlier payment?",
+        "keywords": [
+          "cancelling an account",
+          "refund",
+          "earlier payment"
+        ]
+      },
+      "retrieval": {
+        "semanticCandidates": 16,
+        "lexicalCandidates": 6,
+        "fusedCandidates": 16,
+        "recallAt80": {
+          "semantic": 1,
+          "lexical": 1,
+          "rrf": 1,
+          "relevantChunkCount": 1
+        },
+        "recallAt5": 1,
+        "precisionAt5": 0.2,
+        "llmContext": [
+          {
+            "rank": 1,
+            "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
+            "pageNumber": 3,
+            "documentName": "virallens-long-recursive-policy.pdf",
             "relevant": true,
             "content": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date and whether the payment has already settled. If the payment has not settled, the agent may stop the charge and close the request. If the payment has settled, the fifteen-day refund rule applies. Evidence can include the customer message, the payment receipt, the cancellation timestamp, and an internal incident number. The agent should write a short explanation in the case record and should not remove the original message. When an exception is approved, the approval reason must identify the relevant incident or billing error. When an exception is rejected, the response should explain the normal deadline and provide the escalation route. This process keeps the decision understandable to another person who reviews the case later. It also prevents a short note such as refund approved from being separated from the facts that justified the decision. The case record should also identify the document version used for the decision, the person who reviewed the evidence, and the date on which the decision was made. A later reviewer must be able to follow the complete sequence from the original purchase through the customer request, the eligibility check, the approval or rejection, and the final notification."
           },
@@ -409,33 +451,47 @@
           }
         ]
       },
-      "generatedAnswer": "No, cancelling an account does not automatically create a refund for an earlier payment. The support agent must check specific conditions regarding the cancellation and payment settlement before determining if a refund is applicable.",
-      "refusal": false,
+      "generatedAnswer": "I found conflicting refund deadlines in the documents, so I cannot provide one reliable answer. Please review the cited policies or confirm which document is authoritative.",
+      "refusal": true,
       "citationCheck": {
         "citations": [
           {
-            "chunkId": "a01998b9-8b2d-401d-8357-39a73d927693",
-            "pageNumber": 3,
+            "chunkId": "d9f18812-b408-4fe8-a70f-422c7a40f8e0",
+            "pageNumber": 1,
             "documentName": "virallens-long-recursive-policy.pdf",
             "versionNumber": 1,
-            "quote": "Cancellation procedure\nAccount cancellation and refund decisions must be kept separate. Cancelling an account stops future renewal, but it does not automatically create a refund for an earlier payment. The support agent must check whether the customer requested cancellation before the renewal date a"
+            "quote": "Return policy\nThe return policy applies to every purchase made through the customer portal. A customer may request a full refund within fifteen calendar days after the purchase date, provided that the request includes the order number and the reason for cancellation. The support team should confirm "
+          },
+          {
+            "chunkId": "eb9ffa4e-0dd3-49b6-b8b2-259f01ccf245",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Cancellation Policy\nCustomers may cancel within 7 days of purchase for a full refund."
+          },
+          {
+            "chunkId": "9d458dc8-a864-47ae-9582-438120ad3fc4",
+            "pageNumber": 3,
+            "documentName": "sample-policy.pdf",
+            "versionNumber": 1,
+            "quote": "Decision rule\nRefunds requested after 7 days require manual review. The support team must record the reason for approval."
           }
         ],
-        "atLeastOneRelevantCitation": true
+        "atLeastOneRelevantCitation": false
       },
       "answerPhraseChecklist": {
         "note": "Literal phrase checks are a quick diagnostic, not a semantic correctness judge.",
         "items": [
           {
             "expectedPhrase": "not automatically",
-            "present": true
+            "present": false
           },
           {
             "expectedPhrase": "refund",
             "present": true
           }
         ],
-        "matched": 2,
+        "matched": 1,
         "total": 2
       }
     },
@@ -457,7 +513,7 @@
       },
       "retrieval": {
         "semanticCandidates": 16,
-        "lexicalCandidates": 9,
+        "lexicalCandidates": 10,
         "fusedCandidates": 16,
         "recallAt80": {
           "semantic": 1,
@@ -486,11 +542,11 @@
           },
           {
             "rank": 3,
-            "chunkId": "4a0dbadf-c465-4bd6-81d2-fa3a93d5b665",
+            "chunkId": "8bd208ab-6b26-4af7-b05a-f453b13cf7d5",
             "pageNumber": 2,
-            "documentName": "virallens-long-recursive-policy.pdf",
+            "documentName": "sample-policy.pdf",
             "relevant": false,
-            "content": "Table: Pricing policy - continued\nPlan: Business | Price: $80 | User limit: 100 users | Support: Phone"
+            "content": "Table: Pricing Policy - continued\nPlan: Basic | Price: $10 | User limit: 5 users | Support: Email"
           },
           {
             "rank": 4,
@@ -502,11 +558,11 @@
           },
           {
             "rank": 5,
-            "chunkId": "8bd208ab-6b26-4af7-b05a-f453b13cf7d5",
+            "chunkId": "a7bb296a-49db-4c7b-9598-80e7ee7744ef",
             "pageNumber": 2,
             "documentName": "sample-policy.pdf",
             "relevant": false,
-            "content": "Table: Pricing Policy - continued\nPlan: Basic | Price: $10 | User limit: 5 users | Support: Email"
+            "content": "Table: Pricing Policy - continued\nPlan: Business | Price: $80 | User limit: 100 users | Support: Phone"
           }
         ]
       },
@@ -557,9 +613,9 @@
     },
     "recallAt5": 1,
     "precisionAt5": 0.2,
-    "questionsWithRelevantCitation": 5,
-    "answerPhraseChecksMatched": 11,
+    "questionsWithRelevantCitation": 4,
+    "answerPhraseChecksMatched": 3,
     "answerPhraseChecksTotal": 11
   },
-  "completedAt": "2026-12-12T13:39:29.388Z"
+  "completedAt": "2026-12-12T14:01:30.478Z"
 }
