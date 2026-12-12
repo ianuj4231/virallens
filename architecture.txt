@@ -307,3 +307,26 @@ can evaluate cross-encoder reranking later.
 - Zod validates LLM output before application code trusts it.
 - Document text is untrusted data and cannot change system instructions.
 - Missing or conflicting evidence produces a refusal.
+
+
+5. Conflict example
+-------------------
+
+Document A says:
+
+    Full refund within 7 days.
+
+Document B says:
+
+    Full refund within 15 days.
+
+The answer model must not select one deadline just because it sounds more
+relevant. The application detects different refund deadlines in the retrieved
+policy chunks and returns:
+
+    "I found conflicting refund deadlines in the documents, so I cannot
+     provide one reliable answer. Please review the cited policies or confirm
+     which document is authoritative."
+
+Both conflicting sources are shown to the user. A screenshot of this behavior
+is stored at `photos/image_2026-12-12_19-30-16.png`.

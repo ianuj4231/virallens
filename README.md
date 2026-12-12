@@ -293,6 +293,19 @@ The frontend is intentionally small. It has sign up/sign in, upload, visible
 processing state, replacement, deletion, question answering, and source
 display. Upload, ingestion, search, and deletion show progress to the user.
 
+### Conflicting document evidence
+
+When active documents provide conflicting rules, ViralLens refuses to choose one
+as the truth. For example, the original sample says a full refund is available
+within 7 days, while the long policy sample says 15 days. The chat response says
+that it found conflicting refund deadlines and asks the user to confirm which
+document is authoritative. It cites the conflicting documents so the user can
+review them.
+
+The behavior is demonstrated in this screenshot:
+
+[Conflict refusal demo](photos/image_2026-12-12_19-30-16.png)
+
 The full architecture flow, decisions, and trade-offs are in
 [architecture.txt](architecture.txt). A visual two-page version can be created
 with `npm run architecture:pdf -w apps/api`.
