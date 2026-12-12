@@ -1,6 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { pool } from "../db";
 import { embed, vectorLiteral } from "./llm";
 import { config } from "../config";
@@ -188,6 +187,7 @@ export async function ingestVersion(
   filePath: string,
 ): Promise<void> {
   try {
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const buffer = await fs.readFile(filePath);
     const pdf = await getDocument({
       data: new Uint8Array(buffer),
