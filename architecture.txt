@@ -1,0 +1,153 @@
+ViralLens architecture in simple words
+=======================================
+
+The goal
+--------
+
+The user uploads private documents and asks questions. ViralLens searches the
+user's active document versions and answers only from the retrieved text. If the
+evidence is missing or conflicting, it refuses to give one confident answer.
+
+
+1. Upload and ingestion
+-----------------------
+
+The user uploads a PDF
+          |
+          v
++-------------------------+
+| Express receives the PDF|
+| and checks the user      |
++-------------------------+
+          |
+          v
++-------------------------+
+| pdfjs-dist reads each   |
+| page and keeps x/y       |
+| positions of text       |
++-------------------------+
+          |
+          v
++-------------------------+
+| Group nearby text items |
+| into visual lines        |
++-------------------------+
+          |
+          +-----------------------------+
+          |                             |
+          v                             v
++-------------------------+  +----------------------------+
+| Does it look like a     |  | Is it normal prose?        |
+| table with aligned      |  |                            |
+| columns and rows?       |  |                            |
++-------------------------+  +----------------------------+
+          | yes                         | yes
+          v                             v
++-------------------------+  +----------------------------+
+| Read the header row.    |  | Join wrapped visual lines  |
+| Store one complete row  |  | into a paragraph. Keep the |
+| as one chunk. Repeat    |  | heading with its paragraph.|
+| column names in content. |  +----------------------------+
++-------------------------+              |
+          |                              v
+          |                 +----------------------------+
+          |                 | If the prose is long, split|
+          |                 | at sentences, then words. |
+          |                 | Current setting: 256 words|
+          |                 | and 40 words of overlap.  |
+          |                 +----------------------------+
+          |                              |
+          +---------------+--------------+
+                          v
+              +-------------------------+
+              | Save each chunk in      |
+              | PostgreSQL with page,   |
+              | section, table metadata,|
+              | readable content,       |
+              | full-text index, and    |
+              | embedding.              |
+              +-------------------------+
+
+The overlap keeps a condition connected. For example, one chunk may say
+"refund requests are accepted within" and the next chunk repeats enough words
+to include "15 days". Tables use one row per chunk so a value stays beside its
+column name.
+
+
+2. What happens to a question
+-----------------------------
+
+The user asks a question
+          |
+          v
++-------------------------+
+| LLM query rewrite       |
+| returns structured JSON:|
+| searchQuery + keywords  |
++-------------------------+
+          |
+          +--------------------------+
+          |                          |
+          v                          v
++-------------------------+  +-------------------------+
+| Embed searchQuery into  |  | Search keywords in the  |
+| numbers. PostgreSQL    |  | PostgreSQL full-text    |
+| finds similar meaning. |  | search index.           |
++-------------------------+  +-------------------------+
+          |                          |
+          +------------+-------------+
+                       v
+              +----------------------+
+              | Promise.all waits for |
+              | semantic and lexical  |
+              | searches together.    |
+              +----------------------+
+                       |
+                       v
+              +----------------------+
+              | RRF fusion combines   |
+              | both ranked lists.     |
+              | Keep the top 20.      |
+              +----------------------+
+                       |
+                       v
+              +----------------------+
+              | Final LLM sees only   |
+              | retrieved excerpts.   |
+              | JSON is validated.    |
+              +----------------------+
+                       |
+                       v
+              +----------------------+
+              | Answer with document, |
+              | version, page, and    |
+              | quote citations.      |
+              +----------------------+
+
+The search always filters by the authenticated user and the active document
+version. Older versions remain in the database for history but cannot answer a
+new question.
+
+
+3. Why no cross-encoder reranking yet
+-------------------------------------
+
+A cross-encoder could score every question and passage pair again. It may
+improve ranking, but it adds another model step, more latency, and more paid or
+limited LLM calls. This take-home uses a free OpenRouter budget, so semantic
+search, lexical search, and RRF are the chosen baseline. A production system
+can evaluate cross-encoder reranking later.
+
+
+4. Main decisions
+-----------------
+
+- PostgreSQL plus pgvector stores users, versions, chunks, full-text search,
+  and embeddings together.
+- JWT is stored in an HTTP-only cookie.
+- Every database query is restricted to the authenticated user.
+- Tables keep one row per chunk with repeated headers.
+- Prose uses headings, sentence-first splitting, and overlap.
+- Zod validates LLM output before application code trusts it.
+- Document text is untrusted data and cannot change system instructions.
+- Missing or conflicting evidence produces a refusal.

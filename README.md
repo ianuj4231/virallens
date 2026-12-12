@@ -286,6 +286,10 @@ The frontend is intentionally small. It has sign up/sign in, upload, visible
 processing state, replacement, deletion, question answering, and source
 display. Upload, ingestion, search, and deletion show progress to the user.
 
+The full architecture flow, decisions, and trade-offs are in
+[architecture.txt](architecture.txt). A visual two-page version can be created
+with `npm run architecture:pdf -w apps/api`.
+
 ## Retrieval evaluation
 
 The synthetic golden questions in `evals/golden.json` target the long sample
