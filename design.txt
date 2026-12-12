@@ -423,12 +423,13 @@ Chunk by meaning first, then by size:
 
 - Keep content from one page together when practical.
 - Keep the heading or section title with the text below it.
-- Split long paragraphs at sentence boundaries.
-- Use chunks of about 500-800 tokens.
-- Use about 80-120 tokens of overlap between normal text chunks.
+- Join visually wrapped lines into a paragraph before splitting it.
+- Split long prose at sentence boundaries, then at word boundaries if needed.
+- Use at most 256 whitespace-delimited words per prose chunk, with 40 words
+  repeated between neighboring chunks. This is an approximate size, not exact
+  model-token counting.
 - Never split a table row away from its column names.
-- For large tables, group several complete rows into a chunk and repeat the
-  table title and headers in every chunk.
+- Keep one complete table row per chunk and repeat the table title and headers.
 - Keep `pageNumber`, `sectionTitle`, `blockType`, and table metadata on every
   chunk.
 
@@ -441,10 +442,11 @@ Example table chunks:
     Chunk 2: Table: Pricing | Headers: Plan, Price, Limit |
              Enterprise | Contact sales | Unlimited
 
-The overlap helps normal text retrieval when an answer crosses a chunk
-boundary. Table headers are repeated because a row such as `$30` is meaningless
-without knowing that it is a price. Chunk size is a starting point; test it on
-long paragraphs and tables and adjust if retrieval quality is poor.
+The overlap helps retrieval when a sentence or condition crosses a chunk
+boundary. Headings are attached to each prose chunk in that section. Table
+headers are repeated because a value such as `$30` is meaningless without
+knowing that it is a price. The size is a simple starting point; exact token
+counting or OCR can be added if real documents show they are needed.
 
 
 clean code solid principles lpw level design  reusbale code

@@ -95,9 +95,11 @@ single focused Next.js page for the first version.
 - PostgreSQL plus pgvector keeps users, versions, chunks, lexical search, and
   semantic search in one system. This reduces synchronization and deletion
   risk compared with adding Qdrant.
-- Normal text is chunked by page and sentence. Tables preserve their column
-  names when extraction exposes them. Scanned PDFs requiring OCR are marked as
-  a limitation rather than answered confidently.
+- Wrapped prose lines are joined, headings stay with their sections, and long
+  prose uses sentence-first chunks with 40 words of overlap (up to 256
+  whitespace-delimited words; an approximation of token count). Each table row
+  remains its own chunk with column names. Scanned PDFs requiring OCR are a
+  known limitation.
 - Query rewriting returns validated `searchQuery` and `keywords`. Semantic
   search uses the first; full-text search uses the second. Both run with
   `Promise.all`, then RRF selects the top 20.

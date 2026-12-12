@@ -19,6 +19,10 @@ type Chunk = {
 type PositionedText = { str: string; x: number; y: number; width: number };
 type TextLine = { y: number; items: PositionedText[] };
 
+// Whitespace-delimited words are a lightweight approximation, not model tokens.
+const PROSE_CHUNK_WORDS = 256;
+const PROSE_OVERLAP_WORDS = 40;
+
 function groupLines(items: PositionedText[]): TextLine[] {
   const lines: TextLine[] = [];
   for (const item of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
@@ -44,6 +48,50 @@ function sameColumns(first: TextLine, next: TextLine): boolean {
   );
 }
 
+function lineText(line: TextLine): string {
+  return line.items
+    .map((item) => item.str.trim())
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isHeading(text: string): boolean {
+  const words = text.split(/\s+/);
+  return words.length <= 8 && !/[.!?]$/.test(text);
+}
+
+function splitRecursively(text: string, limit = PROSE_CHUNK_WORDS): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= limit) return [text];
+
+  // Prefer sentence boundaries; split unusually long sentences at word boundaries.
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [text];
+  const pieces = sentences.flatMap((sentence) => {
+    const trimmed = sentence.trim();
+    const sentenceWords = trimmed.split(/\s+/);
+    if (sentenceWords.length <= limit) return [trimmed];
+    const wordPieces: string[] = [];
+    for (let start = 0; start < sentenceWords.length; start += limit) {
+      wordPieces.push(sentenceWords.slice(start, start + limit).join(" "));
+    }
+    return wordPieces;
+  });
+
+  const chunks: string[] = [];
+  let current: string[] = [];
+  for (const piece of pieces) {
+    const pieceWords = piece.split(/\s+/).filter(Boolean);
+    if (current.length && current.length + pieceWords.length > limit) {
+      chunks.push(current.join(" "));
+      current = current.slice(-PROSE_OVERLAP_WORDS);
+    }
+    current.push(...pieceWords);
+  }
+  if (current.length) chunks.push(current.join(" "));
+  return chunks;
+}
+
 export function chunksFromPage(
   items: PositionedText[],
   pageNumber: number,
@@ -51,6 +99,31 @@ export function chunksFromPage(
   const lines = groupLines(items.filter((item) => item.str.trim().length > 0));
   const chunks: Chunk[] = [];
   let index = 0;
+  let pendingHeading: string | null = null;
+  let proseLines: TextLine[] = [];
+
+  const flushProse = () => {
+    if (!proseLines.length) return;
+    const paragraph = proseLines
+      .map(lineText)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const sectionTitle = pendingHeading;
+    for (const proseChunk of splitRecursively(paragraph)) {
+      const content = sectionTitle ? `${sectionTitle}\n${proseChunk}` : proseChunk;
+      chunks.push({
+        pageNumber,
+        blockType: "paragraph",
+        sectionTitle,
+        content,
+        chunkIndex: index++,
+      });
+    }
+    proseLines = [];
+    pendingHeading = null;
+  };
+
   for (let cursor = 0; cursor < lines.length;) {
     let end = cursor;
     while (
@@ -61,6 +134,7 @@ export function chunksFromPage(
       end += 1;
 
     if (end - cursor >= 1 && lines[cursor].items.length >= 3) {
+      flushProse();
       const tableLines = lines.slice(cursor, end + 1);
       const headers = tableLines[0].items.map((cell) => cell.str.trim());
       const preceding = lines
@@ -89,21 +163,23 @@ export function chunksFromPage(
     }
 
     const line = lines[cursor];
-    const content = line.items
-      .map((item) => item.str.trim())
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (content)
-      chunks.push({
-        pageNumber,
-        blockType: "paragraph",
-        sectionTitle: null,
-        content,
-        chunkIndex: index++,
-      });
+    const text = lineText(line);
+    const previous = proseLines.at(-1);
+    const lineGap = previous ? previous.y - line.y : 0;
+    const isWrappedContinuation =
+      previous &&
+      lineGap <= 20 &&
+      Math.abs(previous.items[0].x - line.items[0].x) <= 12;
+    if (text && !isWrappedContinuation && proseLines.length) flushProse();
+    if (text && isHeading(text)) {
+      flushProse();
+      pendingHeading = text;
+    } else if (text) {
+      proseLines.push(line);
+    }
     cursor += 1;
   }
+  flushProse();
   return chunks;
 }
 
