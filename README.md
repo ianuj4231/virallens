@@ -116,6 +116,11 @@ Add an OpenRouter key to `.env`:
 OPENROUTER_API_KEY=your_openrouter_key_here
 ```
 
+An OpenRouter free-tier key can be used for local testing. Free-tier limits
+may be reached quickly because query rewriting, embeddings, and answer
+generation use model requests. If no key is configured, the app still starts,
+but it returns retrieval excerpts instead of generated answers.
+
 Save the file and close Notepad. Do not commit `.env` or share the key.
 
 ### 4. Install JavaScript dependencies
