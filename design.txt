@@ -470,3 +470,4 @@ This is layout-based text extraction, not a full visual border detector. It
 works for the aligned bordered sample, and can work for borderless tables with
 aligned columns. Irregular layouts and scanned image tables still need a
 specialized table/OCR service and should be treated as uncertain.
+

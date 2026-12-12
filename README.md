@@ -34,9 +34,10 @@ Password: virallens
 Database: virallens
 ```
 
-Open the `chunks` table to see chunk IDs, page numbers, text, embeddings, full-
-text search data, and table columns (`table_name`, `table_headers`, and
-`table_row_index`). The `documents` and `document_versions` tables show
+Open the `chunks` table to inspect ingestion. `content` is the readable text
+sent to search and embeddings; `embedding` is the numeric vector used for
+semantic search. Table rows also have `table_name`, `table_headers`, and
+`table_row_index`. The `documents` and `document_versions` tables show
 ownership and version state.
 
 The sample PDF can be inspected without the database:
