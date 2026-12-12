@@ -15,6 +15,7 @@ coverage/
 uploads/
 tmp/
 temp/
+logsqn1/*.json
 
 # Logs and OS/editor files
 *.log
