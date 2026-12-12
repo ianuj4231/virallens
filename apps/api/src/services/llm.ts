@@ -388,8 +388,8 @@ function citationFor(hit: EvidenceHit, question: string, claim?: string) {
 function deduplicateCitations(citations: unknown[]): unknown[] {
   const seen = new Set<string>();
   return citations.filter((citation) => {
-    const item = citation as { chunkId?: string; claim?: string };
-    const key = `${item.chunkId ?? ""}:${item.claim ?? ""}`;
+    const item = citation as { chunkId?: string };
+    const key = item.chunkId ?? "";
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
