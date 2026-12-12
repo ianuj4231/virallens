@@ -51,6 +51,13 @@ and complicated layouts may be interpreted incorrectly. A production system
 would add OCR and a layout-aware parser, then evaluate those results before
 trusting the extracted table values.
 
+## Architecture
+
+The complete ingestion and question-answering flow is documented here:
+
+- [Architecture flow and decisions](architecture.txt)
+- [Two-page architecture PDF](architecture.pdf)
+
 ## Run locally
 
 Requirements: Node.js 20+, npm, and Docker Desktop with its Linux engine
