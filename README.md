@@ -23,6 +23,180 @@ npm run dev
 
 Open `http://localhost:3000`. The API runs at `http://localhost:4000`.
 
+## Evaluator setup, step by step
+
+Follow these steps on a fresh Windows machine.
+
+### 1. Install the requirements
+
+Install:
+
+- Git
+- Node.js 20 or newer
+- Docker Desktop
+
+Open Docker Desktop and wait until it says that Docker is running. Keep Docker
+Desktop open while using ViralLens.
+
+### 2. Clone the repository
+
+Open PowerShell and run:
+
+```powershell
+git clone https://github.com/ianuj4231/virallens.git
+cd virallens
+```
+
+### 3. Create the environment file
+
+Create a local environment file from the example:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Add an OpenRouter key to `.env`:
+
+```env
+OPENROUTER_API_KEY=your_openrouter_key_here
+```
+
+Save the file and close Notepad. Do not commit `.env` or share the key.
+
+### 4. Install JavaScript dependencies
+
+From the `virallens` folder, run:
+
+```powershell
+npm install
+```
+
+### 5. Start PostgreSQL and pgvector
+
+Start Docker services:
+
+```powershell
+npm run db:up
+```
+
+Check that PostgreSQL is running:
+
+```powershell
+docker compose ps
+```
+
+The PostgreSQL container should show `Up`.
+
+### 6. Start the frontend and backend
+
+Run:
+
+```powershell
+npm run dev
+```
+
+This starts both applications:
+
+- Next.js frontend: `http://localhost:3000`
+- Express API: `http://localhost:4000`
+
+Keep this terminal open.
+
+### 7. Open ViralLens
+
+Open this address in a browser:
+
+```text
+http://localhost:3000
+```
+
+Choose **Sign up**, enter an email and password, and submit the form. The
+application creates the user in PostgreSQL and stores authentication in an
+HTTP-only cookie.
+
+### 8. Upload and chat
+
+Select a PDF and upload it. The backend will extract the PDF text and tables,
+create page-aware chunks, create embeddings, create PostgreSQL full-text search
+data, and mark the document version ready.
+
+After processing finishes, ask a question such as:
+
+```text
+What are the main cancellation rules in this document?
+```
+
+The search flow is:
+
+```text
+Question
+  -> LLM query rewrite
+  -> semantic search and lexical search in parallel
+  -> reciprocal rank fusion
+  -> top retrieved chunks
+  -> grounded LLM answer with citations
+```
+
+### 9. Inspect the stored chunks
+
+Adminer is included in Docker. Open:
+
+```text
+http://localhost:8080
+```
+
+Use these connection values:
+
+```text
+System:   PostgreSQL
+Server:   postgres
+Username: virallens
+Password: virallens
+Database: virallens
+```
+
+Open the `chunks` table and click **Select data**. The `content` column is the
+human-readable extracted text. The `embedding` column is numeric vector data
+used for semantic search.
+
+To inspect document names, versions, pages, tables, and readable content, run:
+
+```sql
+SELECT
+  c.id AS chunk_id,
+  d.name AS document_name,
+  v.version_number,
+  c.page_number,
+  c.block_type,
+  c.section_title,
+  c.table_name,
+  c.table_row_index,
+  c.content
+FROM chunks c
+JOIN document_versions v ON c.version_id = v.id
+JOIN documents d ON v.document_id = d.id
+ORDER BY d.name, v.version_number, c.page_number, c.chunk_index;
+```
+
+### 10. Stop ViralLens
+
+In the terminal running `npm run dev`, press `Ctrl+C`.
+
+Stop the Docker services with:
+
+```powershell
+docker compose down
+```
+
+To start the project again later, open Docker Desktop and run:
+
+```powershell
+cd virallens
+npm run db:up
+npm run dev
+```
+
 To inspect the database visually, open `http://localhost:8080` after Docker
 starts. Use these connection values in Adminer:
 
