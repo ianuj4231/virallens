@@ -250,6 +250,41 @@ version. Older versions remain in the database for history but cannot answer a
 new question.
 
 
+2A. Why use an LLM for query rewriting?
+---------------------------------------
+
+People ask questions naturally. Their questions may contain polite words,
+pronouns, conversation filler, or several conditions. Search works better when
+the useful intent is made clear first.
+
+Example user question:
+
+    "Could you tell me if I can get my money back after the trial ends, and
+     what happens if it has already been more than 7 days?"
+
+The rewrite call returns validated JSON:
+
+    {
+      "searchQuery": "refund after trial period and after 7 days",
+      "keywords": ["refund", "trial", "7 days"]
+    }
+
+The two fields serve different search methods:
+
+    searchQuery
+        -> embedding model
+        -> semantic search by meaning
+
+    keywords
+        -> PostgreSQL full-text search
+        -> lexical search for exact terms, dates, names, and numbers
+
+The LLM does not answer at this stage. It only prepares the question for the
+two search methods. Zod checks that the response has the required fields. If
+the LLM is unavailable or returns invalid JSON, the original question becomes
+the semantic query and simple words become the lexical fallback terms.
+
+
 3. Why no cross-encoder reranking yet
 -------------------------------------
 

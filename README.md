@@ -44,6 +44,13 @@ quality are additional ingestion risks. The system should keep refusing when
 retrieval evidence is incomplete or conflicting rather than hide these errors
 behind a confident answer.
 
+The table parser currently uses PDF coordinates and repeated column positions.
+This works for text-based tables with a regular layout, but it is a heuristic,
+not a vision model. Scanned or image-only tables may produce no readable text,
+and complicated layouts may be interpreted incorrectly. A production system
+would add OCR and a layout-aware parser, then evaluate those results before
+trusting the extracted table values.
+
 ## Run locally
 
 Requirements: Node.js 20+, npm, and Docker Desktop with its Linux engine

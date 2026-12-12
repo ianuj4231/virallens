@@ -45,5 +45,6 @@ box("Zod validates the structured answer and citation IDs", 145, 435, 320, 42); 
 box("Answer, or refuse when evidence is missing or conflicting", 115, 497, 380, 45);
 pdf.fontSize(9).text("Each citation shows document name, version, page, and a quote. Cross-encoder reranking is intentionally left out for this take-home because it would add another model step, latency, and free-tier calls.", 70, 570, { width: 460, align: "center" });
 pdf.fontSize(9).text("PostgreSQL keeps users, documents, versions, chunks, search_vector, embeddings, table headers, and row indexes. Search filters by user and active_version_id.", 70, 630, { width: 460, align: "center" });
+pdf.fontSize(8).text("Why rewrite? People add polite words and multiple conditions. searchQuery preserves meaning for embeddings; keywords preserve exact dates, names, and terms for lexical search. The rewrite LLM prepares search only; it does not answer.", 65, 690, { width: 470, align: "center" });
 pdf.end();
 console.log(`Wrote ${output}`);
