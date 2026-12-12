@@ -70,7 +70,9 @@ export async function answerQuestion(
     versionNumber: number;
   }>,
 ): Promise<{ answer: string; citations: unknown[]; refusal: boolean }> {
-  const conflictingDeadlineHits = findConflictingDeadlineHits(hits);
+  const conflictingDeadlineHits = isRefundOrCancellationQuestion(question)
+    ? findConflictingDeadlineHits(hits)
+    : [];
   if (conflictingDeadlineHits.length > 1) {
     return {
       answer:
@@ -138,6 +140,10 @@ export async function answerQuestion(
       })),
     refusal: true,
   };
+}
+
+function isRefundOrCancellationQuestion(question: string): boolean {
+  return /\b(refund|refundable|reimburse|reimbursement|cancel|cancellation|deadline|days after purchase|trial period)\b/i.test(question);
 }
 
 function findConflictingDeadlineHits(
