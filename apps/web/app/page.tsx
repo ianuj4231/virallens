@@ -311,9 +311,9 @@ export default function Home() {
                 <div className="mt-6">
                   <h3 className="font-semibold">Sources</h3>
                   <div className="mt-3 space-y-3">
-                    {citations.map((citation) => (
+                    {citations.map((citation, index) => (
                       <div
-                        key={citation.chunkId}
+                        key={`${citation.chunkId}-${index}`}
                         className="rounded-lg bg-slate-50 p-3 text-sm"
                       >
                         <p className="font-medium">
