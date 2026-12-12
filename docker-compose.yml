@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: virallens
+      POSTGRES_PASSWORD: virallens
+      POSTGRES_DB: virallens
+    ports:
+      - "5432:5432"
+    volumes:
+      - virallens_pgdata:/var/lib/postgresql/data
+
+volumes:
+  virallens_pgdata:

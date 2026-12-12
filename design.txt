@@ -376,6 +376,46 @@ picture. Normal extraction then returns little or nothing. Detect that case,
 use OCR if available, and otherwise mark the page as unclear rather than
 inventing table values.
 
+14. Implementation and frontend plan
+-------------------------------------
+
+The backend uses small layers:
+
+    routes -> controllers -> services -> repositories/database
+
+Controllers handle HTTP details. Services hold authentication, ingestion,
+retrieval, and answer logic. Prompt templates live in their own module. IDs,
+ownership, active versions, page numbers, and citations come from application
+code.
+
+The frontend uses Next.js, React, and Tailwind CSS. It intentionally has only
+the flows needed for the test:
+
+    sign up/sign in -> upload PDF -> watch processing -> ask -> inspect sources
+
+Every slow action has visible feedback:
+
+    upload:      Uploading...
+    ingestion:   processing status, refreshed every two seconds
+    search/chat: Searching...
+    delete:      disabled action while deleting
+
+The layout is responsive and uses native browser controls where possible. It
+keeps the first screen small so it loads quickly. The user can replace a
+document, which creates a new version and makes it active only after ingestion
+succeeds.
+
+15. Local demonstration
+-----------------------
+
+Run `docker compose up -d postgres` to start PostgreSQL with pgvector. Run
+`npm run sample:pdf -w apps/api` to create `apps/api/samples/sample-policy.pdf`.
+Run `npm run inspect:pdf -w apps/api` to print the pages and chunks produced by
+the ingestion parser. Upload that PDF through the web page to see the actual
+processing flow. The API can use an OpenAI-compatible LLM and embedding API
+when keys are configured; without keys, it still exercises the local parsing
+and deterministic embedding path and refuses to invent an answer.
+
 13. Chunking strategy
 ---------------------
 
@@ -407,3 +447,8 @@ without knowing that it is a price. Chunk size is a starting point; test it on
 long paragraphs and tables and adjust if retrieval quality is poor.
 
 
+clean code solid principles lpw level design  reusbale code
+
+frontend. use the stack mentioned and use spinner wjerever needed. coz user  to see whatever is happening bts... kr shoild see a spinner when slmething is going on bts or  is being uploaded. make sure renders fast and state of the art frontend techniques.   but keep minimal frontend,. just folow tjheir stated tech stack...
+
+then plan mode. and implement then test make pdf and see hoe ingestion happening   add tbsi also to design yxy// 
