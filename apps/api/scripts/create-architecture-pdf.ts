@@ -28,7 +28,8 @@ box("Prose? Keep headings, join wrapped lines, then split long prose", 325, 318,
 pdf.fontSize(10).text("The two paths meet here", 247, 382, { width: 120, align: "center" }); arrow(305, 398, 20);
 box("Save readable content, page data, full-text index, and embedding in PostgreSQL", 105, 418, 400, 50); arrow(305, 468, 20);
 box("Current prose baseline: up to 256 words with 40 words repeated between chunks", 105, 488, 400, 48);
-pdf.fontSize(9).text("The overlap keeps a rule connected when its beginning and condition fall near a boundary. Tables repeat column names so values remain understandable.", 75, 555, { width: 450, align: "center" });
+pdf.fontSize(9).text("Layout rule: pdfjs-dist returns text plus x/y positions. Repeated x positions across nearby lines suggest columns and a table. Nearby lines without repeated columns become prose. This is a coordinate heuristic, not OCR or a vision model.", 65, 555, { width: 470, align: "center" });
+pdf.fontSize(9).text("Hierarchy saved: document -> version -> page -> section/table -> chunk. Each chunk keeps readable content, page number, section title, and table metadata.", 65, 620, { width: 470, align: "center" });
 
 pdf.addPage();
 pdf.fontSize(18).text("ViralLens: from question to cited answer", { align: "center" });
@@ -43,5 +44,6 @@ box("Final LLM receives retrieved excerpts only", 150, 375, 310, 40); arrow(305,
 box("Zod validates the structured answer and citation IDs", 145, 435, 320, 42); arrow(305, 477, 18);
 box("Answer, or refuse when evidence is missing or conflicting", 115, 497, 380, 45);
 pdf.fontSize(9).text("Each citation shows document name, version, page, and a quote. Cross-encoder reranking is intentionally left out for this take-home because it would add another model step, latency, and free-tier calls.", 70, 570, { width: 460, align: "center" });
+pdf.fontSize(9).text("PostgreSQL keeps users, documents, versions, chunks, search_vector, embeddings, table headers, and row indexes. Search filters by user and active_version_id.", 70, 630, { width: 460, align: "center" });
 pdf.end();
 console.log(`Wrote ${output}`);

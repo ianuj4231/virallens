@@ -74,6 +74,127 @@ to include "15 days". Tables use one row per chunk so a value stays beside its
 column name.
 
 
+1A. How the parser distinguishes prose and tables
+--------------------------------------------------
+
+The parser does not look only at the words. It also looks at where each word
+was printed on the PDF page.
+
+PDF page
+  |
+  v
++-------------------------------+
+| pdfjs-dist returns text items: |
+| word, x position, y position,  |
+| and width                      |
++-------------------------------+
+  |
+  v
++-------------------------------+
+| Items with nearby y positions  |
+| become one visual line.        |
+| Items are sorted from left to  |
+| right using x position.        |
++-------------------------------+
+  |
+  +-------------------------------+
+  |                               |
+  v                               v
++----------------------------+  +----------------------------+
+| Several nearby lines have  |  | Lines do not have repeated  |
+| three or more items and the|  | column positions. They are  |
+| x positions repeat across  |  | treated as normal text.     |
+| lines. This looks like     |  +----------------------------+
+| aligned table columns.     |               |
++----------------------------+               v
+  |                         +----------------------------+
+  |                         | Lines close together and   |
+  |                         | starting at a similar x   |
+  |                         | position are joined into  |
+  |                         | one prose paragraph.       |
+  |                         +----------------------------+
+  v
++----------------------------+
+| First aligned line becomes |
+| the table headers. The     |
+| following aligned lines    |
+| become table rows.         |
++----------------------------+
+  |
+  v
++----------------------------+
+| Each row is converted into |
+| labelled text:             |
+| Plan: Pro | Price: $30    |
+| User limit: 20 users       |
++----------------------------+
+
+This is layout detection based on PDF coordinates and repeated column
+positions. It is a practical heuristic. It is not a vision model and it cannot
+reliably understand a scanned image table. Scanned pages need OCR or a layout
+model in a future version.
+
+
+1B. The hierarchy preserved during ingestion
+----------------------------------------------
+
+The database keeps this relationship:
+
+User
+  -> Document
+       -> Document version 1, version 2, version 3
+            -> Page 1, Page 2, Page 3
+                 -> Section heading
+                      -> Prose chunk
+                 -> Table name
+                      -> Table headers
+                           -> Table row chunk
+
+The hierarchy is represented through foreign keys and metadata. The current
+schema is:
+
++--------------------+     +-------------------------+
+| documents           |     | document_versions      |
+| id                  |<----| document_id            |
+| user_id             |     | id                     |
+| name                |     | version_number         |
+| active_version_id   |     | status                 |
++--------------------+     | stored_path            |
+                             +-------------------------+
+                                      |
+                                      v
+                             +-------------------------+
+                             | chunks                 |
+                             | id                     |
+                             | version_id             |
+                             | page_number            |
+                             | block_type             |
+                             | section_title          |
+                             | content                |
+                             | search_vector          |
+                             | embedding              |
+                             | table_name             |
+                             | table_headers          |
+                             | table_row_index        |
+                             +-------------------------+
+
+Meaning of the chunk fields:
+
+- `version_id` tells us which uploaded document version owns the chunk.
+- `page_number` tells us where the evidence came from.
+- `block_type` is `paragraph` or `table`.
+- `section_title` keeps a heading attached to prose or a table.
+- `content` is the readable text sent to search and the answer model.
+- `search_vector` supports lexical PostgreSQL search.
+- `embedding` supports semantic similarity search.
+- `table_name`, `table_headers`, and `table_row_index` preserve table structure.
+
+When a new version is uploaded, its chunks receive a new `version_id`. Search
+joins chunks to the document and requires `documents.active_version_id` to
+match that version. Old chunks remain for history, but they cannot answer new
+questions. Deleting a document cascades through its versions and chunks.
+
+
 2. What happens to a question
 -----------------------------
 
