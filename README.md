@@ -58,6 +58,10 @@ The complete ingestion and question-answering flow is documented here:
 - [Architecture flow and decisions](architecture.txt)
 - [Two-page architecture PDF](architecture.pdf)
 
+## Demo video
+
+[Watch the ViralLens demo on Loom](https://www.loom.com/share/36bc8a1f5ccc49069edddf60e0ff924c)
+
 ## Run locally
 
 Requirements: Node.js 20+, npm, and Docker Desktop with its Linux engine
